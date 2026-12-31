@@ -13,7 +13,7 @@ h1{margin:0;font-size:22px;letter-spacing:1px}
 .stats{display:flex;gap:18px;font-weight:700;flex-wrap:wrap;align-items:center;font-size:18px}
 .gem{display:inline-block;width:14px;height:18px;margin-right:2px;background:#5aa9ff;clip-path:polygon(50% 0,100% 35%,50% 100%,0 35%);vertical-align:-3px}
 .gem.off{background:#5aa9ff33}
-.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px;padding:14px;max-width:1600px;margin:auto}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px;padding:14px;margin:auto}
 @media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
 .panel{background:var(--panel);border-radius:14px;padding:12px;box-shadow:0 4px 18px #0006}
 .panel h2{margin:2px 0 10px;font-size:15px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
@@ -1037,10 +1037,10 @@ document.addEventListener('click', e => { if (eatClick){ e.stopPropagation(); e.
 
 // Цялата игра е нарисувана за лаптоп 1366×768. На по-голям екран всичко се уголемява (CSS zoom на #app),
 // за да няма празни ивици отстрани. Никога не смаляваме тук: за тесни екрани има fitRows.
-const PAGE_W = 1366, PAGE_H = 768, PAGE_MAX = 1.8;
+const PAGE_W = 1366, PAGE_H = 768;
 function fitPage(){
   if (typeof innerWidth !== 'number') return;   // headless (tools/balance.js): no screen
-  const z = Math.max(1, Math.min(innerWidth / PAGE_W, innerHeight / PAGE_H, PAGE_MAX));
+  const z = Math.max(1, Math.min(innerWidth / PAGE_W, innerHeight / PAGE_H));   // no upper limit: 4K screens and browser zoom below 100% need more than 2×
   $('#app').style.zoom = z > 1.01 ? z.toFixed(3) : '';
 }
 // Общото увеличение на елемент (страница × ред), за да превърнем екранни пиксели в CSS пиксели
