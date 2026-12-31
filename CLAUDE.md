@@ -86,6 +86,14 @@ If a new mechanic shifts these, retune `BOT_EDGE` / `EDGE_FROM` (Normal) or the 
 for (let i = 0; i < 2000; i++){ const mk = () => Array.from({length: 1 + rnd(7)}, () => make(pick(POOL))); const r = simulate(mk(), mk(), 'Ти', 'Бот'); if (r.left[0].length > 7 || r.left[1].length > 7) throw 'overflow'; }
 ```
 
+## Publishing (GitHub Pages)
+- Live game (the dad's link): https://denisytodorov.github.io/bitka-na-minionite/
+- Repo: https://github.com/denisytodorov/bitka-na-minionite (public, branch `main`, Pages serves the repo root).
+- **To publish a change:** `git add -A && git commit -m "..." && git push`. Pages rebuilds in about a minute.
+  Check the build with `gh api repos/denisytodorov/bitka-na-minionite/pages/builds/latest --jq .status` (wait for `built`).
+- `gh` is at `C:\Program Files\GitHub CLI\gh.exe` (may not be on PATH in Bash). It is logged in from the app's Terminal panel, and it is also git's credential helper.
+- Publish only when the user asks, or after a change they asked for has passed the checklist below. The repo is public.
+
 ## Checklist for a typical change
 1. Edit `index.html`, in shared functions where possible.
 2. Load `?v=N` and confirm the new code is live.
