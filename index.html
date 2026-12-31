@@ -60,6 +60,13 @@ button.pulse{outline:3px solid var(--green);outline-offset:2px;animation:pulseg 
 @keyframes fadein{to{opacity:1}}
 .stat.h.dmg{animation:statp .45s var(--impact,0s)}
 @keyframes statp{40%{transform:scale(1.55);background:#ff1a1a}}
+.card.buffed{animation:buffglow 1.6s ease-out}
+@keyframes buffglow{0%{box-shadow:0 0 0 0 #ffd54a}15%{box-shadow:0 0 0 6px #ffd54a,0 0 40px 12px #ffd54a;transform:scale(1.12)}60%{box-shadow:0 0 0 3px #ffd54a,0 0 24px #ffd54a;transform:scale(1)}100%{box-shadow:none}}
+.card.buffed .stat{animation:statb .6s .15s}
+@keyframes statb{40%{transform:scale(1.55);background:#3ecf8e;color:#062}}
+.buffpop{position:absolute;top:22px;left:50%;transform:translateX(-50%);font-size:34px;font-weight:900;color:#ffe27a;white-space:nowrap;text-shadow:0 0 10px #b8860b,0 0 3px #000,0 0 3px #000;animation:buffpop 1.6s ease-out forwards;pointer-events:none;z-index:4}
+@keyframes buffpop{0%{opacity:0;transform:translate(-50%,20px) scale(.4)}20%{opacity:1;transform:translate(-50%,-6px) scale(1.3)}70%{opacity:1;transform:translate(-50%,-14px) scale(1)}100%{opacity:0;transform:translate(-50%,-30px) scale(1)}}
+.ptot{display:block;font-size:11px;font-weight:600;opacity:.9}
 .card .emo{font-size:40px;line-height:46px}
 .card .nm{font-size:12px;font-weight:700;line-height:1.15}
 .card .tx{font-size:9.5px;color:#e4defa;line-height:1.2;margin-top:2px}
@@ -257,10 +264,14 @@ function powerReady(p){
 function usePower(p){
   const h = heroOf(p);
   p.gold -= h.cost; p.powerUsed = true;
-  if (p.hero === 'smith'){ const m = pick(p.board); m.atk++; m.hp++; return `${m.name} получава +1/+1!`; }
-  const res = buyInto(p, make('hatch'));
+  p.powerTotal = (p.powerTotal || 0) + 1;   // shown on the button and in bot thoughts
+  if (p.hero === 'smith'){ const m = pick(p.board); m.atk++; m.hp++; p.powerUid = m.uid; return `${m.name} получава +1/+1!`; }
+  const chick = make('hatch'), res = buyInto(p, chick);
+  const shown = p.board.includes(chick) ? chick : p.board.find(x => x.id === 'hatch' && x.golden);
+  p.powerUid = shown ? shown.uid : null;
   return 'Излюпва се 🐣 Пиленце!' + (res ? ' ' + res : '');
 }
+const powerTotalText = p => !p.powerTotal ? '' : p.hero === 'smith' ? `общо +${p.powerTotal}/+${p.powerTotal}` : `общо ${p.powerTotal} ${p.powerTotal === 1 ? 'пиленце' : 'пиленца'}`;
 // Слаб магазин = нищо в него не е по-добро от най-слабия ми миньон
 function shopIsWeak(p, shop){
   if (!shop.length) return true;
@@ -397,7 +408,7 @@ function aiTurn(p){
   // Бутонът на героя с останалото злато
   if (powerReady(p)){
     const h = heroOf(p), res = usePower(p);
-    say(`${h.e} ${h.n}: давам ${h.cost} злато за силата на героя. ${res}`);
+    say(`${h.e} ${h.n}: давам ${h.cost} злато за силата на героя. ${res} (${powerTotalText(p)} досега)`);
     botDiscover(p, say);
   }
   // Миньоните с Провокация отиват отпред, за да пазят останалите
@@ -654,6 +665,7 @@ function act(a, i, j){
     if (!powerReady(p)) return;
     const h = heroOf(p);
     toast(`${h.e} ${usePower(p)}`);
+    G.fx = {uid: p.powerUid, text: p.hero === 'smith' ? '+1/+1' : '🐣'};
     if (p.pendingDiscover > 0 && !G.discover) G.discover = discoverOptions(p);
   }
   if (a === 'upgrade'){
@@ -752,7 +764,7 @@ window.addEventListener('resize', () => { if (G) fitRows(); });
 // ---------- Изобразяване ----------
 function cardHTML(m, o={}){
   const cls = ['card', m.taunt?'taunt':'', m.shield?'shield':'', m.golden?'golden':'', o.hinted?'hinted':'',
-               o.atk===m.uid?'atk':'', o.tgt===m.uid?'tgt':'', m.hp<=0?'dying':''].join(' ');
+               o.atk===m.uid?'atk':'', o.tgt===m.uid?'tgt':'', m.hp<=0?'dying':'', o.fx?'buffed':''].join(' ');
   const h = o.hits && o.hits[m.uid];
   const hit = (h ? `<div class="hit">${h}</div>` : '') + (o.hits && o.tgt === m.uid ? '<div class="boom">💥</div>' : '');
   // Health shows the old value until the moment of impact, then the new one
@@ -763,7 +775,7 @@ function cardHTML(m, o={}){
     ${o.price ? `<div class="price">${o.price}💰</div>` : ''}
     ${o.copies ? `<div class="copies" title="Събери 3 еднакви за ЗЛАТЕН миньон">имаш ${o.copies}/3</div>` : ''}
     <div class="emo">${m.emo}</div><div class="nm">${m.name}</div><div class="tx">${describe(m)}</div>
-    <div class="stat a">${m.atk}</div><div class="stat h ${hurt?'dmg':''}">${hp}</div>${hit}</div>`;
+    <div class="stat a">${m.atk}</div><div class="stat h ${hurt?'dmg':''}">${hp}</div>${hit}${o.fx ? `<div class="buffpop">${o.fx}</div>` : ''}</div>`;
 }
 const gems = (n, max) => Array.from({length:max}, (_,k) => `<span class="gem ${k<n?'':'off'}"></span>`).join('');
 
@@ -822,7 +834,7 @@ function renderMain(){
     fitRows(); return;
   }
   if (G.phase === 'shop'){
-    const h = heroOf(p), rc = refreshCost(p);
+    const h = heroOf(p), rc = refreshCost(p), fx = G.fx; G.fx = null;   // fx: one-time pop on a minion
     m.innerHTML = `
       <div class="label">🏪 Магазин: ниво ${p.tier}. Кликни или плъзни миньон в армията си, за да го купиш (3 злато)</div>
       <div class="row" id="shopRow">${G.shop.length ? G.shop.map((c,i)=>cardHTML(c,{price:BUY, copies:copiesOf(p.board,c.id),
@@ -836,12 +848,12 @@ function renderMain(){
       <div class="btns" style="margin-top:8px">
         <button class="gold ${hn&&hn.act==='upgrade'?'pulse':''}" data-act="upgrade" ${p.tier>=MAXT||p.gold<p.upCost?'disabled':''}>⬆️ Подобри магазина ${p.tier>=MAXT?'(макс.)':`(${p.upCost} злато)`}</button>
         <button class="${hn&&hn.act==='refresh'?'pulse':''}" data-act="refresh" ${p.gold<rc?'disabled':''}>🔄 Обнови (${rc ? '1 злато' : 'безплатно'})</button>
-        ${h && h.cost ? `<button class="heropw ${hn&&hn.act==='power'?'pulse':''}" data-act="power" title="${h.d}" ${powerReady(p)?'':'disabled'}>${h.e} ${h.btn} (${h.cost} злато)${p.powerUsed?' ✓':''}</button>` : ''}
+        ${h && h.cost ? `<button class="heropw ${hn&&hn.act==='power'?'pulse':''}" data-act="power" title="${h.d}" ${powerReady(p)?'':'disabled'}>${h.e} ${h.btn} (${h.cost} злато)${p.powerUsed?' ✓':''}${p.powerTotal ? `<span class="ptot">${powerTotalText(p)}</span>` : ''}</button>` : ''}
         <button style="background:#1f8a5b" data-act="hint">💡 Съвет</button>
         <button class="go ${hn&&hn.act==='end'?'pulse':''}" data-act="end">⚔️ Край на хода и битка</button>
       </div>
       <div class="label">🛡️ Твоята армия (${p.board.length}/${MAXB}). Най-левият атакува пръв. Плъзни: размени местата или продай в магазина</div>
-      <div class="row" id="boardRow">${p.board.length ? p.board.map((c,i)=>`<div class="slot">${cardHTML(c, {hinted: hn && hn.sell === i, attrs:`data-bi="${i}"`})}
+      <div class="row" id="boardRow">${p.board.length ? p.board.map((c,i)=>`<div class="slot">${cardHTML(c, {hinted: hn && hn.sell === i, attrs:`data-bi="${i}"`, fx: fx && fx.uid === c.uid ? fx.text : null})}
         <div class="ctrl"><button data-act="left" data-i="${i}" ${i===0?'disabled':''}>◀</button>
         <button data-act="sell" data-i="${i}" title="Продай за 1 злато">💰 +1</button>
         <button data-act="right" data-i="${i}" ${i===p.board.length-1?'disabled':''}>▶</button></div></div>`).join('') : '<div class="empty">Още нямаш миньони. Купи от магазина!</div>'}</div>
