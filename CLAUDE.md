@@ -43,33 +43,8 @@ For what's in the game and the current balance numbers, read **HANDOFF.md** firs
   ```
 
 ## Balance check: run only when the user asks (they said not to run it after every change)
-Paste this into `javascript_tool`. It plays full games as a hint-follower (`'hint'`) or as a weak player (`'naive'`: buys whatever is first).
-```js
-function sim(diff, style, n, hero){   // hero: optional HEROES key to force the player's hero
-  DIFF = diff; const places = [];
-  for (let g = 0; g < n; g++){
-    newGame(); let guard = 0;
-    if (G.phase === 'hero'){ if (hero) G.heroOpts[0] = hero; act('hero', 0); }
-    while (G.phase !== 'over' && guard++ < 60){
-      const p = human(); let k = 0;
-      while (k++ < 30){
-        if (G.discover){ act('discover', 0); continue; }
-        if (style === 'naive'){ if (p.gold >= 3 && G.shop.length && p.board.length < 7) act('buy', 0); else break; continue; }
-        const h = getHint();
-        if (h.idx !== undefined) act('buy', h.idx); else if (h.sell !== undefined) act('sell', h.sell);
-        else if (h.act === 'upgrade') act('upgrade'); else if (h.act === 'refresh') act('refresh');
-        else if (h.act === 'power') act('power'); else if (h.act === 'freeze'){ act('freeze'); break; } else break;
-      }
-      endTurn(); clearTimeout(G.timer); finishCombat();
-      if (G.phase === 'results') act('next');
-    }
-    places.push(human().place);
-  }
-  clearTimeout(G.timer);
-  return `${diff ? 'Normal' : 'Easy'} ${style}: 1st..4th = ${[1,2,3,4].map(k => places.filter(x => x === k).length).join(' / ')}`;
-}
-[sim(0,'hint',30), sim(0,'naive',30), sim(1,'hint',40), sim(1,'naive',30)]
-```
+Use the **/balance** skill (`.claude/skills/balance/SKILL.md`). It runs `node tools/balance.js` (modes: `overall`, `heroes`, `crash`, `all`; options `--n`, `--hero`), which plays full games headlessly in Node from the current `index.html`: no browser, so no timeouts and no wiped game in the pane. A full run takes ~10 s with 300–400 games per row. Its simulated players: a hint-follower (`getHint`, follows freeze too) and a weak player who buys whatever is first.
+
 **Targets** (current tuning):
 
 | Setting | Target |
@@ -81,10 +56,7 @@ function sim(diff, style, n, hero){   // hero: optional HEROES key to force the 
 
 **Never add player-side help (bonus gold, cheaper costs) to rebalance:** the user prefers a harder game. If a mechanic makes the game too easy, strengthen the bots; if it makes it much harder, tell the user and let them choose. Tuning knobs: `BOT_EDGE` / `EDGE_FROM` (Normal), the bot blunder rate (Easy), the `BOTS` pool. Report the numbers to the user in a table.
 
-**Crash test:** run a few thousand random `simulate()` fights and check that no board ever exceeds 7:
-```js
-for (let i = 0; i < 2000; i++){ const mk = () => Array.from({length: 1 + rnd(7)}, () => make(pick(POOL))); const r = simulate(mk(), mk(), 'Ти', 'Бот'); if (r.left[0].length > 7 || r.left[1].length > 7) throw 'overflow'; }
-```
+**Crash test:** `node tools/balance.js crash` (5000 random fights; fails if a board ever exceeds 7).
 
 ## Publishing (GitHub Pages)
 - Live game (the dad's link): https://denisytodorov.github.io/bitka-na-minionite/
@@ -97,6 +69,6 @@ for (let i = 0; i < 2000; i++){ const mk = () => Array.from({length: 1 + rnd(7)}
 ## Checklist for a typical change
 1. Edit `index.html`, in shared functions where possible.
 2. Load `?v=N` and confirm the new code is live.
-3. Run the crash test (and the balance check only if the user asks), and screenshot the new UI at a normal laptop width.
+3. Run `node tools/balance.js crash` (and the balance check only if the user asks), and screenshot the new UI at a normal laptop width.
 4. Re-check Bulgarian grammar for both the player and bot versions of any new sentence.
 5. Load a fresh `?v=N` for the user, and update HANDOFF.md if features or balance changed.

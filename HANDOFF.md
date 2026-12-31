@@ -48,7 +48,11 @@ It's made for the user's dad, who plays when he's bored of Battlegrounds. He fin
   - Normal: bots make no mistakes and get +1 gold per round from round 8 (`BOT_EDGE=1`, `EDGE_FROM=8`; it was 5 before heroes).
 - **"Как мисли ИИ?":** an explainer in the left panel contrasting rule-based bots with learning AI.
 
-## Balance (bot pool of 7, random hero, simulated player, after Beasts + Freeze + hero buffs)
+## Balance
+**Latest (headless script, after the Battlecry nerf and the 5 new minions, 400/200/400/200 games):** Easy hints 235/149/16/0 (59% wins), Easy weak 0/31/140/29, Normal hints 78/149/132/41 (20%), Normal weak 0/13/86/101. All on target.
+Heroes (Normal, 300 games each, player wins / avg place): Пълководец 28% / 2.05, Глашатай 28% / 2.26, Търговец 26% / 2.28, Колекционер 23% / 2.40, Пазител 18%, Късметлия 17%, Ковач 16%, Архитект 15%, Квачка 14%, Крепост 13% (but avg place 2.27).
+
+### Older numbers (browser runs, 40–120 games, after Beasts + Freeze + hero buffs)
 The user chose a **harder game**: no extra help for the player ("dont gold cheat for the human player - I would rather the game be harder"). So the smart bots made Normal harder on purpose.
 
 | Setting | 1st | 2nd | 3rd | 4th |
@@ -83,7 +87,7 @@ Bots with Глашатай win ~47–51% of their games (an average bot hero ~28
 
 ## How to test
 - **Open it:** use the Browser pane on `file:///C:/Users/denis/OneDrive/Desktop/Battlegrounds/index.html`. The pane sometimes doesn't reload, so add `?v=N` to force a fresh load, and check a new global exists to confirm.
-- **Crash and balance tests:** call the game functions directly in JS: `newGame()`, `act(...)`, `getHint()`, `endTurn()`, then `clearTimeout(G.timer); finishCombat()`, and handle `G.discover` with `act('discover',0)`.
+- **Balance and crash tests:** `node tools/balance.js [overall|heroes|crash|all]` plays games headlessly in Node (~10 s for everything); the /balance skill runs it and reports. For a quick check in the Browser pane you can still call the game functions directly in JS: `newGame()`, `act(...)`, `getHint()`, `endTurn()`, then `clearTimeout(G.timer); finishCombat()`, and handle `G.discover` with `act('discover',0)`.
 
 ## Ideas not done yet
 - More minion types (Beasts are done) and economy minions (ideas: "+1 gold at the start of your turn", "sells for 3 gold")
