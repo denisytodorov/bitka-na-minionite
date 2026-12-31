@@ -162,12 +162,14 @@ const T = {
   beetle:{n:'Светещ бръмбар', e:'🪲', t:1, a:1, h:1, shield:true},
   nest:  {n:'Гнездо',         e:'🪺', t:1, a:1, h:2, dr:{s:'hatch',c:1}},
   squire:{n:'Весел оръженосец',e:'📯', t:1, a:1, h:1, bc:{all:false,a:1,h:1}},
+  hen:   {n:'Златна кокошка', e:'🐓', t:1, a:1, h:2, beast:true, gold:1},
   // Ниво 2
   boar:  {n:'Железен глиган', e:'🐗', t:2, a:3, h:3, beast:true},
   golem: {n:'Тухлен голем',   e:'🧱', t:2, a:2, h:5, taunt:true},
   pod:   {n:'Шушулка',        e:'🌰', t:2, a:2, h:2, dr:{s:'sprout',c:2}},
   owl:   {n:'Сова бард',      e:'🦉', t:2, a:2, h:3, bc:{all:false,a:1,h:1}, beast:true},
   wolf:  {n:'Вълк копиеносец',e:'🐺', t:2, a:4, h:2, beast:true},
+  chest: {n:'Сандък с монети', e:'💰', t:2, a:0, h:4, taunt:true, sell:3},
   tamer: {n:'Звероукротител', e:'🤠', t:2, a:2, h:3, bc:{all:true,beast:true,a:1,h:1}},
   // Ниво 3
   bear:  {n:'Мечок рицар',    e:'🐻', t:3, a:4, h:5, taunt:true, beast:true},
@@ -187,6 +189,9 @@ const T = {
   wyrm:  {n:'Древен змей',    e:'🐲', t:5, a:7, h:7, taunt:true, shield:true},
   lich:  {n:'Костен лич',     e:'🧟', t:5, a:5, h:5, dr:{s:'skel',c:3}},
   kraken:{n:'Кракен',         e:'🦑', t:5, a:10,h:10, beast:true},
+  gorilla:{n:'Сребърна горила',e:'🦍', t:5, a:5, h:6, beast:true, grow:{a:1,h:1}},
+  turtle:{n:'Древна костенурка',e:'🐢', t:5, a:4, h:8, taunt:true, beast:true, drShield:true},
+  mage:  {n:'Архимаг',        e:'🧙', t:5, a:4, h:6, bc:{all:false,a:0,h:0,give:true,n:1}},
   phoenix:{n:'Слънчев феникс',e:'🔥', t:5, a:6, h:6, shield:true, bc:{all:false,a:2,h:2}},
   // Призовани (не се продават в магазина)
   hatch: {n:'Пиленце',        e:'🐣', t:1, a:1, h:1, tok:true, beast:true},
@@ -261,14 +266,21 @@ function make(id){
   const t = T[id];
   return {id, uid:++uid, name:t.n, emo:t.e, tier:t.t, atk:t.a, hp:t.h,
           taunt:!!t.taunt, shield:!!t.shield, dr:t.dr||null, bc:t.bc||null,
-          beast:!!t.beast, cs:t.cs||null, ts:t.ts||null};
+          beast:!!t.beast, cs:t.cs||null, ts:t.ts||null,
+          gold:t.gold||0, sell:t.sell||0, grow:t.grow||null, drShield:!!t.drShield};
 }
 const clone = m => ({...m});
+const sellValue = m => m.sell || 1;
 function describe(m){
   const p = [];
   if (m.taunt) p.push('<b>Провокация</b>');
   if (m.shield) p.push('<b>Щит</b>');
-  if (m.bc) p.push(`<b>Боен вик:</b> дай на ${m.bc.beast?'другите ти зверове':m.bc.all?'всички останали':'един приятел'} +${m.bc.a}/+${m.bc.h}`);
+  if (m.bc && m.bc.give) p.push(`<b>Боен вик:</b> дай Провокация и Щит на ${m.bc.n > 1 ? 'двама приятели' : 'един приятел'}`);
+  else if (m.bc) p.push(`<b>Боен вик:</b> дай на ${m.bc.beast?'другите ти зверове':m.bc.all?'всички останали':'един приятел'} +${m.bc.a}/+${m.bc.h}`);
+  if (m.gold) p.push(`<b>В началото на хода:</b> +${m.gold} злато`);
+  if (m.sell) p.push(`Продай за <b>${m.sell} злато</b>`);
+  if (m.grow) p.push(`Когато друг твой звяр умре, получава +${m.grow.a}/+${m.grow.h}`);
+  if (m.drShield) p.push('<b>Последен дъх:</b> дай Щит на всички приятели');
   if (m.cs) p.push(`<b>В началото на битката:</b> другите ти зверове +${m.cs.a} атака`);
   if (m.ts) p.push(`<b>В началото на хода:</b> другите ти зверове +${m.ts.a}/+${m.ts.h}`);
   if (m.dr) { const k=T[m.dr.s], x=m.dr.x||1; p.push(`<b>Последен дъх:</b> призови ${m.dr.c>1?m.dr.c+'× ':''}${x>1?'ЗЛАТЕН ':''}${k.a*x}/${k.h*x}`); }
@@ -340,6 +352,16 @@ function addFx(p, m, text){ if (p.human) (p.fx = p.fx || {})[m.uid] = text; }
 // Изпълнява Бойния вик на m (при покупка, или двойния вик на нов ЗЛАТЕН миньон). Връща съобщение или ''.
 function fireBattlecry(p, m){
   let msg = '';
+  if (m.bc && m.bc.give){
+    // Архимаг: Провокация и Щит на най-силните приятели без Щит
+    const times = p.hero === 'herald' ? 2 : 1, got = [];
+    for (let k = 0; k < times; k++){
+      const pool = p.board.filter(x => x !== m && !x.shield).sort((a,b) => b.atk - a.atk).slice(0, m.bc.n);
+      pool.forEach(x => { x.shield = true; x.taunt = true; got.push(x); addFx(p, x, '🛡️'); });
+    }
+    if (got.length) msg = `${m.golden ? 'ЗЛАТНИЯТ ' : ''}${m.name} дава Провокация и Щит на ${got.map(x => x.name).join(' и ')}${times > 1 ? ' (🎺 Глашатай)' : ''}!`;
+    return msg;
+  }
   if (m.bc){
     const others = p.board.filter(x => x !== m && (!m.bc.beast || x.beast));
     if (others.length){
@@ -358,6 +380,7 @@ function fireBattlecry(p, m){
 // Слага купен миньон в армията и изпълнява Бойния му вик
 function buyInto(p, m){
   p.board.push(m);
+  m.bought = G ? G.round : 0;
   let msg = fireBattlecry(p, m);
   // Three copies of the same minion merge into one golden minion
   const same = p.board.filter(x => x.id === m.id && !x.golden).slice(0, 3);
@@ -389,6 +412,10 @@ function makeGolden(three){
   if (g.bc) g.bc = {...g.bc, a:g.bc.a * 2, h:g.bc.h * 2};
   if (g.cs) g.cs = {a:g.cs.a * 2};
   if (g.ts) g.ts = {a:g.ts.a * 2, h:g.ts.h * 2};
+  if (g.bc && g.bc.give) g.bc.n = 2;   // Архимаг: двама приятели
+  if (g.gold) g.gold *= 2;
+  if (g.sell) g.sell *= 2;
+  if (g.grow) g.grow = {a:g.grow.a * 2, h:g.grow.h * 2};
   return g;
 }
 const copiesOf = (board, id) => board.filter(x => x.id === id && !x.golden).length;
@@ -396,6 +423,19 @@ const copiesOf = (board, id) => board.filter(x => x.id === id && !x.golden).leng
 const beastsIn = board => board.filter(x => x.beast).length;
 // В началото на хода (Горски елен): другите зверове получават трайно +A/+H. Връща съобщение или ''.
 function turnStart(p){
+  const msgs = [];
+  const hens = p.board.filter(m => m.gold);
+  if (hens.length){
+    const g = hens.reduce((s,m) => s + m.gold, 0);
+    p.gold += g;
+    hens.forEach(m => addFx(p, m, `+${m.gold} 💰`));
+    msgs.push(`🐓 ${hens.length > 1 ? hens.length + '× ' : ''}Златна кокошка ${p.human ? 'ти носи' : 'ми носи'} +${g} злато!`);
+  }
+  const b = beastTurn(p);
+  if (b) msgs.push(b);
+  return msgs.join(' ');
+}
+function beastTurn(p){
   const got = new Map();
   p.board.filter(m => m.ts).forEach(m => p.board.forEach(x => {
     if (x === m || !x.beast) return;
@@ -423,7 +463,8 @@ function beastBonus(m, board){
   let s = 0;
   if (m.cs) s += beastsIn(others) * m.cs.a * 1.5;
   if (m.ts) s += beastsIn(others) * (m.ts.a + m.ts.h) * 1.5;
-  if (m.beast) others.forEach(x => { if (x.cs) s += x.cs.a * 1.5; if (x.ts) s += (x.ts.a + x.ts.h) * 1.5; });
+  if (m.grow) s += beastsIn(others) * 2;
+  if (m.beast) others.forEach(x => { if (x.cs) s += x.cs.a * 1.5; if (x.ts) s += (x.ts.a + x.ts.h) * 1.5; if (x.grow) s += 2; });
   return Math.round(s);
 }
 
@@ -445,7 +486,11 @@ function score(m, board, hero){
   if (m.taunt) s += 2;
   if (m.shield) s += m.atk;
   if (m.dr) s += m.dr.c * (T[m.dr.s].a + T[m.dr.s].h) * (m.dr.x || 1);
-  if (m.bc) s += (m.bc.beast ? beastsIn(board) : m.bc.all ? board.length : Math.min(1, board.length)) * (m.bc.a + m.bc.h) * (hero === 'herald' ? 2 : 1);
+  if (m.bc && m.bc.give) s += Math.min(m.bc.n, board.length) * 6 * (hero === 'herald' ? 2 : 1);
+  else if (m.bc) s += (m.bc.beast ? beastsIn(board) : m.bc.all ? board.length : Math.min(1, board.length)) * (m.bc.a + m.bc.h) * (hero === 'herald' ? 2 : 1);
+  if (m.gold) s += m.gold * Math.max(0, 10 - (G ? G.round : 1));   // gold early is worth a lot, late not much
+  if (m.sell) s += (m.sell - 1) * 2;
+  if (m.drShield) s += board.length * 2;
   s += beastBonus(m, board);
   const c = copiesOf(board, m.id);
   if (c === 2) s += 8; else if (c === 1) s += 2;   // close to a golden triple
@@ -490,6 +535,10 @@ function aiTurn(p){
     if (!wasFrozen) shop = roll(p.tier, p);
   }
 
+  p.board.filter(m => m.sell && m.bought < G.round).forEach(m => {
+    p.board.splice(p.board.indexOf(m), 1); p.gold += sellValue(m);
+    say(`💰 Продавам ${m.name} за ${sellValue(m)} злато – спестяванията ми се изплатиха (общо ${p.gold}).`);
+  });
   let guard = 0, rolls = 0;
   const canRoll = () => (sk.roll || sk.triples) && rolls < 3 && p.gold >= BUY + refreshCost(p);
   while (p.gold >= BUY && guard++ < 25){
@@ -526,7 +575,7 @@ function aiTurn(p){
     if (p.board.length >= MAXB){
       const weakest = weakestOf(), margin = sk.trim ? 0 : 2;
       if (sb > keep(weakest) + margin){
-        p.board.splice(p.board.indexOf(weakest),1); p.gold++;
+        p.board.splice(p.board.indexOf(weakest),1); p.gold += sellValue(weakest);
         say(sk.trim ? `♻️ Сменям слабия ${weakest.emo} ${weakest.name} с нещо по-силно.` : `💰 Армията е пълна. Продавам слабия ${weakest.name}, за да направя място.`);
       } else if (sk.roll && canRoll()){
         rolls++; shop = useRefresh(p);
@@ -536,7 +585,7 @@ function aiTurn(p){
     }
     shop.shift(); p.gold -= BUY;
     const res = buyInto(p, best);
-    say(blunder ? `🙃 Харесва ми как изглежда ${best.emo} ${best.name}. Купувам го (не е най-добрият избор…).`
+    say(blunder ? `🙃 Харесва ми как изглежда ${best.emo} ${best.name}. Купувам (не е най-добрият избор…).`
                 : `🛒 Купувам ${best.emo} ${best.name}: най-висока оценка (${sb} точки).`);
     if (!blunder) beastThought(best, p, say);
     if (res.includes('✨')) say('✨ Събрах три еднакви – получавам ЗЛАТЕН миньон!' + (res.includes('ЗЛАТНИЯТ') ? ' Двойният му Боен вик подсилва армията ми!' : ''));
@@ -551,7 +600,7 @@ function aiTurn(p){
   // По-опитните ботове замразяват магазина, ако виждат нещо ценно, но нямат злато
   if (p.skill >= 2 && shop.length){
     const f = freezeWorthy(p, shop);
-    if (f){ p.frozen = shop; say(`❄️ Замразявам магазина: ${f.m.emo} ${f.m.name} ${f.why === 'triple' ? 'ще ми даде тройка' : 'е по-силен от армията ми'}. Ще го купя следващия рунд.`); }
+    if (f){ p.frozen = shop; say(`❄️ Замразявам магазина: ${f.m.emo} ${f.m.name} ${f.why === 'triple' ? 'ще ми даде тройка' : 'ще подсили армията ми'}. Ще купя следващия рунд.`); }
   }
   if (sk.position){
     // Провокация отпред, после Последен дъх (умират рано и призовават), после най-силните атакуващи
@@ -567,8 +616,8 @@ function aiTurn(p){
 // Обяснява покупка заради зверовете
 function beastThought(m, p, say){
   const n = beastsIn(p.board.filter(x => x !== m));
-  if ((m.cs || m.ts || (m.bc && m.bc.beast)) && n >= 2) say(`🐾 ${m.name} подсилва зверовете, а аз имам още ${n}.`);
-  else if (m.beast && p.board.some(x => x !== m && (x.cs || x.ts))) say(`🐾 ${m.name} е звяр – моите водачи ще го подсилват.`);
+  if ((m.cs || m.ts || m.grow || (m.bc && m.bc.beast)) && n >= 2) say(`🐾 ${m.name} подсилва зверовете, а аз имам още ${n}.`);
+  else if (m.beast && p.board.some(x => x !== m && (x.cs || x.ts || x.grow))) say(`🐾 ${m.name} е звяр, а водачите ми подсилват зверовете.`);
 }
 function botDiscover(p, say){
   while (p.pendingDiscover > 0){
@@ -613,12 +662,15 @@ function simulate(A, B, nameA, nameB, heroA, heroB){
     if (m.shield){ m.shield = false; hits[m.uid] = '🛡️'; }
     else { m.hp -= dmg; hits[m.uid] = '-' + dmg; }
   };
-  const cleanup = (si, msgs) => {
+  const cleanup = (si, msgs, fxc) => {
     const arr = s[si], out = []; let np = ptr[si];
+    let beastDeaths = 0, shieldAll = false;
     arr.forEach((m, j) => {
       if (m.hp > 0){ out.push(m); return; }
       msgs.push(`${m.name} умира.`);
       if (j < ptr[si]) np--;
+      if (m.beast) beastDeaths++;
+      if (m.drShield) shieldAll = true;
       if (m.dr){
         const aliveAfter = arr.slice(j+1).filter(x => x.hp > 0).length;
         const room = MAXB - out.length - aliveAfter;
@@ -627,6 +679,18 @@ function simulate(A, B, nameA, nameB, heroA, heroB){
         if (n){ msgs.push(`Последен дъх: ${n>1?'появяват се '+n+'× ':'появява се '}${m.dr.x ? 'ЗЛАТЕН ' : ''}${T[m.dr.s].n}!`); if (j < ptr[si]) np += n; }
       }
     });
+    // Сребърна горила: расте, когато друг звяр умре
+    if (beastDeaths) out.filter(x => x.grow).forEach(g => {
+      g.atk += g.grow.a * beastDeaths; g.hp += g.grow.h * beastDeaths;
+      fxc[g.uid] = `+${g.grow.a * beastDeaths}/+${g.grow.h * beastDeaths}`;
+      msgs.push(`🦍 ${g.name} побеснява: +${g.grow.a * beastDeaths}/+${g.grow.h * beastDeaths}!`);
+    });
+    // Древна костенурка: Щит за всички приятели
+    if (shieldAll){
+      const got = out.filter(x => !x.shield);
+      got.forEach(x => { x.shield = true; fxc[x.uid] = '🛡️'; });
+      if (got.length) msgs.push(`🐢 Последен дъх: ${names[si] === 'Ти' ? 'твоите миньони получават' : names[si] === 'Твоят призрак' ? 'миньоните на твоя призрак получават' : 'миньоните на ' + names[si] + ' получават'} Щит!`);
+    }
     s[si] = out; ptr[si] = Math.max(0, np);
   };
 
@@ -650,8 +714,9 @@ function simulate(A, B, nameA, nameB, heroA, heroB){
     snap(msg, {atk:att.uid, tgt:tgt.uid, hits});
     ptr[side] = found + 1;
     const msgs = [];
-    cleanup(0, msgs); cleanup(1, msgs);
-    if (msgs.length) snap(msgs.join(' '));
+    const fxc = {};
+    cleanup(0, msgs, fxc); cleanup(1, msgs, fxc);
+    if (msgs.length) snap(msgs.join(' '), Object.keys(fxc).length ? {fx:fxc, quick:true} : {});
     side = 1 - side;
   }
   const win = s[0].length && !s[1].length ? 0 : s[1].length && !s[0].length ? 1 : -1;
@@ -718,7 +783,8 @@ function play(){
   if (G.phase !== 'combat') return;
   const fr = G.cur.r.frames;
   if (G.frame >= fr.length - 1){ G.timer = setTimeout(finishCombat, 1200); return; }
-  const wait = G.fast ? (fr[G.frame].fx ? 700 : 240) : fr[G.frame].fx ? 1600 : fr[G.frame].hits ? 850 : 600;
+  const f0 = fr[G.frame], big = f0.fx && !f0.quick;   // quick = a small mid-fight buff
+  const wait = G.fast ? (big ? 700 : f0.fx ? 400 : 240) : big ? 1600 : (f0.hits || f0.fx) ? 850 : 600;
   G.timer = setTimeout(() => { G.frame++; renderMain(); play(); }, wait);
 }
 
@@ -780,13 +846,16 @@ function getHint(){
       return {text:`Купи ${best.emo} ${best.name} – ${why}`, idx:bestI};
     }
   }
+  const chest = p.board.find(x => x.sell > 1);
+  if (chest && best && p.gold < BUY && p.gold + chest.sell >= BUY && sc(best) > score(chest, [], p.hero) + 2)
+    return {text:`Продай ${chest.emo} ${chest.name} за ${chest.sell} злато и купи ${best.emo} ${best.name}!`, sell:p.board.indexOf(chest)};
   if (canUp) return {text:`Подобри магазина за ${p.upCost} злато, за да видиш по-силни миньони.`, act:'upgrade'};
   if (powerReady(p)){
     const h = heroOf(p);
     return {text:`Използвай силата на героя ${h.e} ${h.n} за ${h.cost} злато: ${p.hero === 'smith' ? 'случаен миньон получава +1/+1' : 'ново Пиленце в армията'}.`, act:'power'};
   }
   const fz = !G.frozen && freezeWorthy(p, G.shop);
-  if (fz) return {text:`Замрази магазина ❄️: ${fz.m.emo} ${fz.m.name} ${fz.why === 'triple' ? 'ще ти даде ЗЛАТЕН миньон' : 'е по-силен от армията ти'}. Ще остане за следващия рунд, когато имаш злато.`, act:'freeze'};
+  if (fz) return {text:`Замрази магазина ❄️: ${fz.m.emo} ${fz.m.name} ${fz.why === 'triple' ? 'ще ти даде ЗЛАТЕН миньон' : 'ще подсили армията ти'}. Ще остане за следващия рунд, когато имаш злато.`, act:'freeze'};
   if (p.gold >= BUY + refreshCost(p) && p.board.length < MAXB) return {text:`Нищо добро в магазина. Обнови го${refreshCost(p) ? ' за 1 злато' : ' (безплатно)'}.`, act:'refresh'};
   return {text:'Нищо повече не си струва. Натисни „⚔️ Край на хода и битка“!', act:'end'};
 }
@@ -829,7 +898,7 @@ function act(a, i, j){
     if (msg) toast((msg.includes('✨') ? '' : '📯 ') + msg);
     if (p.pendingDiscover > 0 && !G.discover) G.discover = discoverOptions(p);
   }
-  if (a === 'sell'){ p.board.splice(i,1); p.gold++; toast('Продаден за 1 злато.'); }
+  if (a === 'sell'){ const [m] = p.board.splice(i,1); const v = sellValue(m); p.gold += v; toast(`Продаден за ${v} злато.`); }
   if (a === 'move' && i !== j){ const [m] = p.board.splice(i, 1); p.board.splice(Math.min(j, p.board.length), 0, m); }
   if (a === 'left' && i > 0){ [p.board[i-1], p.board[i]] = [p.board[i], p.board[i-1]]; }
   if (a === 'right' && i < p.board.length-1){ [p.board[i+1], p.board[i]] = [p.board[i], p.board[i+1]]; }
@@ -1032,7 +1101,7 @@ function renderMain(){
       <div class="label">🛡️ Твоята армия (${p.board.length}/${MAXB}). Най-левият атакува пръв. Плъзни: размени местата или продай в магазина</div>
       <div class="row" id="boardRow">${p.board.length ? p.board.map((c,i)=>`<div class="slot">${cardHTML(c, {hinted: hn && hn.sell === i, attrs:`data-bi="${i}"`, fx: fx[c.uid]})}
         <div class="ctrl"><button data-act="left" data-i="${i}" ${i===0?'disabled':''}>◀</button>
-        <button data-act="sell" data-i="${i}" title="Продай за 1 злато">💰 +1</button>
+        <button data-act="sell" data-i="${i}" title="Продай за ${sellValue(c)} злато">💰 +${sellValue(c)}</button>
         <button data-act="right" data-i="${i}" ${i===p.board.length-1?'disabled':''}>▶</button></div></div>`).join('') : '<div class="empty">Още нямаш миньони. Купи от магазина!</div>'}</div>
       ${G.discover ? discoverHTML(p) : ''}`;
   }
