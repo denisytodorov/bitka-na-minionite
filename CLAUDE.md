@@ -15,7 +15,7 @@ For what's in the game and the current balance numbers, read **HANDOFF.md** firs
 | Data | `T` (minion table; `tok:true` = summoned only), `POOL`, `UPCOST`, `MAXT`, `SHOPSZ`, `BUY`, `MAXB`, `START_HP` |
 | Difficulty | `DIFF` (0 Лесно / 1 Нормално), `BOT_EDGE`, `EDGE_FROM`; bot mistakes via `blunder` in `aiTurn`; half damage in `finishCombat` |
 | Shared mechanics | `buyInto` (Battlecry + triple merge + sets `pendingDiscover`), `makeGolden`, `copiesOf`, `discoverOptions` |
-| AI | `score` (the bots' "brain"), `aiTurn` (pushes Bulgarian thoughts via `say`), `getHint` (the player's 💡 advisor, same scoring) |
+| AI | `BOTS` pool (skills `sk`: curve/roll/triples/trim/position; `CURVE`, `pickBots`, `BOT_POOL`), `score` (the bots' "brain"), `aiTurn` (pushes Bulgarian thoughts via `say`), `getHint` (the player's 💡 advisor, same scoring) |
 | Heroes | `HEROES`, `HERO_LIKES`, `applyHero`, `upPrice`, `refreshCost`/`useRefresh`, `powerReady`/`usePower`, `heroStart` (in `simulate`), `botPickHero` |
 | Flow | `newGame` (ends in `G.phase='hero'`) → `act('hero', i)` → `startRound` → player `act(...)` → `endTurn` (bots, pairing, `simulate`) → `play` (frames) → `finishCombat` → results/over |
 | Render | `render` = `renderSide` + `renderMain`; `cardHTML(m, opts)`; `discoverHTML`; `animateHit` |
@@ -74,12 +74,12 @@ function sim(diff, style, n, hero){   // hero: optional HEROES key to force the 
 
 | Setting | Target |
 |---|---|
-| Easy, hint-follower | wins most games |
+| Easy, hint-follower | wins over half the games (~57%), never 4th |
 | Easy, weak player | mostly 2nd–3rd, rarely 4th |
-| Normal, hint-follower | about 30% wins, rarely 4th |
+| Normal, hint-follower | ~15–20% wins (the user wants it hard), 4th ~10% |
 | Normal, weak player | mostly loses (that's fine) |
 
-If a new mechanic shifts these, retune `BOT_EDGE` / `EDGE_FROM` (Normal) or the blunder rate / damage halving (Easy). Report the numbers to the user in a table.
+**Never add player-side help (bonus gold, cheaper costs) to rebalance:** the user prefers a harder game. If a mechanic makes the game too easy, strengthen the bots; if it makes it much harder, tell the user and let them choose. Tuning knobs: `BOT_EDGE` / `EDGE_FROM` (Normal), the bot blunder rate (Easy), the `BOTS` pool. Report the numbers to the user in a table.
 
 **Crash test:** run a few thousand random `simulate()` fights and check that no board ever exceeds 7:
 ```js

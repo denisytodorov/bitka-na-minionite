@@ -204,13 +204,40 @@ const HEROES = {
   smith:    {n:'Ковач',       e:'🔨', d:'Бутон (1 злато, веднъж на рунд): случаен твой миньон получава +1/+1.', btn:'+1/+1', cost:1, why:'остатъчното злато всеки рунд ще прави армията по-силна.'},
   hen:      {n:'Квачка',      e:'🐔', d:'Бутон (2 злато, веднъж на рунд): призови Пиленце 1/1.', btn:'Пиленце', cost:2, why:'ще пълня армията с пиленца – а три правят ЗЛАТНО!'},
 };
-// Кой бот кои герои харесва (първият е любим)
-const HERO_LIKES = [
-  null,
-  ['general','smith','guard','herald','hen','lucky','collector','merchant','fort','architect'],   // Ръждьо
-  ['architect','merchant','collector','herald','fort','lucky','guard','general','smith','hen'],   // Проф. Байт
-  ['collector','guard','fort','herald','merchant','general','architect','lucky','smith','hen'],   // Лейди Логика
+// Пул от ботове: всяка игра излизат 3 случайни.
+// skill = колко „знае“ ботът (1–3 звезди). sk = какви умения има:
+//   curve    – подобрява по „графика“ на опитните играчи (CURVE), а не по моментно хрумване
+//   roll     – харчи останалото злато за обновяване, когато магазинът е слаб или армията е пълна
+//   triples  – цени двойките повече и обновява, за да търси третия
+//   trim     – сменя слаби миньони с по-силни веднага щом има по-добър
+//   position – подрежда армията умно (Провокация, после Последен дъх, после най-силните)
+// likes = кои герои харесва (първият е любим)
+const BOTS = [
+  {name:'Ръждьо', emo:'🤖', style:'Агресивна', skill:1, up:0,
+   rule:'Харчи цялото си злато за най-силния миньон, който вижда. Рядко подобрява.',
+   likes:['general','smith','guard','herald','hen','lucky','collector','merchant','fort','architect']},
+  {name:'Проф. Байт', emo:'🧠', style:'Строител', skill:1, up:2,
+   rule:'Подобрява магазина винаги, когато може, с надежда за по-силни миньони по-късно.',
+   likes:['architect','merchant','collector','herald','fort','lucky','guard','general','smith','hen']},
+  {name:'Лейди Логика', emo:'👾', style:'Балансирана', skill:1, up:1,
+   rule:'Подобрява само ако още може да купи миньон или когато армията ѝ започне да се пълни.',
+   likes:['collector','guard','fort','herald','merchant','general','architect','lucky','smith','hen']},
+  {name:'Капитан Крива', emo:'📈', style:'По график', skill:2, sk:{curve:true},
+   rule:'Знае „кривата“ на опитните играчи: ниво 2 на рунд 2, ниво 3 на рунд 5, ниво 4 на рунд 7, ниво 5 на рунд 9.',
+   likes:['architect','merchant','fort','collector','guard','herald','general','lucky','smith','hen']},
+  {name:'Сврака', emo:'🐦', style:'Ловец на тройки', skill:2, up:1, sk:{triples:true, roll:true},
+   rule:'Обожава еднакви миньони. Пази двойките и обновява магазина, за да намери третия.',
+   likes:['collector','hen','herald','merchant','smith','guard','general','fort','architect','lucky']},
+  {name:'Механикус', emo:'⚙️', style:'Оптимизатор', skill:2, up:1, sk:{trim:true, roll:true, position:true},
+   rule:'Сменя слабите миньони с по-силни, харчи останалото злато за обновяване и подрежда армията умно.',
+   likes:['merchant','smith','guard','general','herald','collector','architect','fort','lucky','hen']},
+  {name:'Гросмайстор', emo:'♟️', style:'Майстор', skill:3, sk:{curve:true, triples:true, roll:true, trim:true, position:true},
+   rule:'Знае всичко: графика за подобряване, лов на тройки, смяна на слаби миньони и умно подреждане.',
+   likes:['herald','architect','smith','collector','merchant','guard','general','fort','lucky','hen']},
 ];
+// „Кривата“: до кой рунд какво ниво трябва да имаш
+const CURVE = [[9,5],[7,4],[5,3],[2,2]];
+const curveTier = r => (CURVE.find(([from]) => r >= from) || [0,1])[1];
 
 // ---------- Помощни ----------
 const $ = s => document.querySelector(s);
@@ -357,7 +384,10 @@ function score(m, board, hero){
 
 function aiTurn(p){
   const th = []; const say = s => th.push(s);
-  const sc = m => score(m, p.board, p.hero);
+  const sk = p.sk || {};
+  // Ловецът на тройки цени двойките още повече
+  const sc = m => { const c = copiesOf(p.board, m.id); return score(m, p.board, p.hero) + (sk.triples ? (c === 2 ? 10 : c === 1 ? 4 : 0) : 0); };
+  const weakestOf = () => [...p.board].sort((x,y) => score(x,[],p.hero) - score(y,[],p.hero))[0];
   if (p.luckNow) say(`🍀 Късметлия: загубих миналия рунд, затова получавам +${p.luckNow} злато.`);
   say(`💭 Имам ${p.gold} злато.`);
   let shop = roll(p.tier, p);
@@ -365,21 +395,31 @@ function aiTurn(p){
 
   if (DIFF === 1 && BOT_EDGE && G.round >= EDGE_FROM){ p.gold += BOT_EDGE; say(`😈 „Нормално“: получавам +${BOT_EDGE} бонус злато (общо ${p.gold}).`); }
   let doUp = false;
-  if (p.tier < MAXT && p.upCost <= p.gold){
+  if (sk.curve){
+    // Следва графика: подобрява, когато рундът го изисква (или ако е почти безплатно)
+    const target = curveTier(G.round);
+    if (p.tier < MAXT && p.tier < target){
+      if (p.upCost <= p.gold){ doUp = true; say(`📈 По графика на рунд ${G.round} трябва да съм ниво ${target}.`); }
+      else say(`📈 По графика трябва да съм ниво ${target}, но подобряването струва ${p.upCost}. Следващия рунд ще е по-евтино.`);
+    } else if (p.tier < MAXT && p.upCost <= 1 && p.upCost <= p.gold){ doUp = true; say(`📈 Подобряването струва само ${p.upCost} – взимам го.`); }
+    else if (p.tier < MAXT) say(`📈 По графика ниво ${p.tier} стига за рунд ${G.round}. Пазя златото за миньони.`);
+  } else if (p.tier < MAXT && p.upCost <= p.gold){
     if (p.up === 2) doUp = true;                                                    // Строител
     else if (p.up === 1) doUp = p.gold - p.upCost >= 3 || p.board.length >= 5 || p.upCost <= 1; // Балансиран
     else doUp = p.gold - p.upCost >= 6 || p.board.length >= MAXB;                  // Агресивен
+    if (!doUp) say(`🤔 Подобряването струва ${p.upCost}. Според стратегията ми не си струва сега.`);
+  } else if (p.tier < MAXT){
+    say(`🤔 Подобряването струва ${p.upCost}. Според стратегията ми не си струва сега.`);
   }
   if (doUp){
     p.gold -= p.upCost; p.tier++; p.upCost = upPrice(p, p.tier);
     say(`⬆️ Подобрявам до ниво ${p.tier}. Отсега нататък – по-силни миньони.`);
     shop = roll(p.tier, p);
-  } else if (p.tier < MAXT){
-    say(`🤔 Подобряването струва ${p.upCost}. Според стратегията ми не си струва сега.`);
   }
 
-  let guard = 0;
-  while (p.gold >= BUY && guard++ < 20){
+  let guard = 0, rolls = 0;
+  const canRoll = () => (sk.roll || sk.triples) && rolls < 3 && p.gold >= BUY + refreshCost(p);
+  while (p.gold >= BUY && guard++ < 25){
     // Търговец: безплатно обновяване, ако магазинът е слаб
     if (refreshCost(p) === 0 && shopIsWeak(p, shop)){
       shop = useRefresh(p);
@@ -390,16 +430,35 @@ function aiTurn(p){
       if (p.gold >= BUY + 1){ shop = useRefresh(p); say('🔄 Магазинът е празен, обновявам (1 злато).'); continue; }
       break;
     }
+    // Ловец на тройки: имам двойка, а третият го няма в магазина → търся
+    if (sk.triples && canRoll() && p.board.length < MAXB){
+      const pairs = [...new Set(p.board.filter(x => !x.golden && copiesOf(p.board, x.id) === 2 && T[x.id].t <= p.tier).map(x => x.id))];
+      if (pairs.length && !shop.some(m => pairs.includes(m.id)) && Math.max(...shop.map(sc)) < 14){
+        rolls++; shop = useRefresh(p);
+        say(`🔎 Имам два ${pairs.map(id => T[id].e + ' ' + T[id].n).join(' / ')} – обновявам, за да търся третия.`);
+        continue;
+      }
+    }
+    // Обновява, ако нищо в магазина не е по-добро от армията
+    if (sk.roll && canRoll() && shopIsWeak(p, shop)){
+      rolls++; shop = useRefresh(p);
+      say('🎲 Нищо тук не е по-добро от армията ми – обновявам (1 злато).');
+      continue;
+    }
     shop.sort((x,y) => sc(y) - sc(x));
     // On Easy the bots sometimes pick a random minion instead of the best one
     const blunder = DIFF === 0 && shop.length > 1 && Math.random() < 0.5;
     if (blunder) shop.unshift(shop.splice(1 + rnd(shop.length - 1), 1)[0]);
     const best = shop[0], sb = sc(best);
     if (p.board.length >= MAXB){
-      const weakest = [...p.board].sort((x,y) => score(x,[]) - score(y,[]))[0];
-      if (sb > score(weakest,[]) + 2){
+      const weakest = weakestOf(), margin = sk.trim ? 0 : 2;
+      if (sb > score(weakest,[],p.hero) + margin){
         p.board.splice(p.board.indexOf(weakest),1); p.gold++;
-        say(`💰 Армията е пълна. Продавам слабия ${weakest.name}, за да направя място.`);
+        say(sk.trim ? `♻️ Сменям слабия ${weakest.emo} ${weakest.name} с нещо по-силно.` : `💰 Армията е пълна. Продавам слабия ${weakest.name}, за да направя място.`);
+      } else if (sk.roll && canRoll()){
+        rolls++; shop = useRefresh(p);
+        say('🎲 Армията е пълна – обновявам, за да търся по-силен миньон за смяна.');
+        continue;
       } else { say('🛑 Армията е пълна и няма нищо по-добро. Пестя злато.'); break; }
     }
     shop.shift(); p.gold -= BUY;
@@ -415,8 +474,15 @@ function aiTurn(p){
     say(`${h.e} ${h.n}: давам ${h.cost} злато за силата на героя. ${res} (${powerTotalText(p)} досега)`);
     botDiscover(p, say);
   }
-  // Миньоните с Провокация отиват отпред, за да пазят останалите
-  p.board.sort((x,y) => (y.taunt?1:0) - (x.taunt?1:0));
+  if (sk.position){
+    // Провокация отпред, после Последен дъх (умират рано и призовават), после най-силните атакуващи
+    const rank = m => (m.taunt ? 0 : m.dr ? 1 : 2);
+    p.board.sort((x,y) => rank(x) - rank(y) || y.atk - x.atk);
+    if (p.board.length > 2) say('📐 Подреждам: Провокация отпред, после Последен дъх, после най-силните.');
+  } else {
+    // Миньоните с Провокация отиват отпред, за да пазят останалите
+    p.board.sort((x,y) => (y.taunt?1:0) - (x.taunt?1:0));
+  }
   p.thoughts = th;
 }
 function botDiscover(p, say){
@@ -504,14 +570,15 @@ function simulate(A, B, nameA, nameB, heroA, heroB){
 }
 
 // ---------- Ход на играта ----------
+// 3 случайни бота от пула (BOT_POOL може да се ограничи за тестове)
+let BOT_POOL = null;
+function pickBots(){ return shuffle((BOT_POOL || BOTS).slice()).slice(0, 3).map(b => ({...b, sk: b.sk || {}})); }
 function newGame(){
   G = {round:0, phase:'shop', shop:[], fights:[], results:[], fast:false, players:[
     {name:'Ти', emo:'🧑', human:true},
-    {name:'Ръждьо', emo:'🤖', style:'Агресивна', rule:'Харчи цялото си злато за най-силния миньон, който вижда. Рядко подобрява.', up:0},
-    {name:'Проф. Байт', emo:'🧠', style:'Строител', rule:'Подобрява магазина винаги, когато може, с надежда за по-силни миньони по-късно.', up:2},
-    {name:'Лейди Логика', emo:'👾', style:'Балансирана', rule:'Подобрява само ако още може да купи миньон или когато армията ѝ започне да се пълни.', up:1},
+    ...pickBots(),
   ].map(p => ({...p, hp:START_HP, maxHp:START_HP, tier:1, upCost:UPCOST[1], gold:0, board:[], pendingDiscover:0, alive:true, thoughts:['💤 Чакам първия рунд…'], place:0, hero:null}))};
-  G.players.forEach((p, i) => { if (!p.human) botPickHero(p, HERO_LIKES[i]); });
+  G.players.forEach(p => { if (!p.human) botPickHero(p, p.likes); });
   G.heroOpts = shuffle(Object.keys(HEROES)).slice(0, 3);
   G.phase = 'hero';
   render();
@@ -798,7 +865,7 @@ function renderSide(){
     <div class="opp ${p.alive?'':'dead'} ${facing && (facing===p || facing.name==='Призрак на '+p.name) ? 'facing' : ''}">
       <div class="top"><span>${p.emo} ${p.name}</span><span>❤️ ${Math.max(0,p.hp)}</span></div>
       <div class="hpbar"><div style="width:${Math.max(0,p.hp)/p.maxHp*100}%;background:${p.hp>15?'var(--green)':p.hp>7?'#f0b429':'var(--red)'}"></div></div>
-      <div class="style">Стратегия: ${p.style} · ${'★'.repeat(p.tier)} Ниво ${p.tier}${p.alive?'':' · ☠️ отпадна (#'+p.place+')'}</div>
+      <div class="style">Стратегия: ${p.style} · <span title="Колко знае ботът">Опит: ${'●'.repeat(p.skill)}${'○'.repeat(3 - p.skill)}</span> · ${'★'.repeat(p.tier)} Ниво ${p.tier}${p.alive?'':' · ☠️ отпадна (#'+p.place+')'}</div>
       ${p.hero ? `<div class="herol" title="${HEROES[p.hero].d}">Герой: ${HEROES[p.hero].e} <b>${HEROES[p.hero].n}</b></div>` : ''}
       <div class="rule">${p.rule}</div>
       <div class="mini" title="Миньони в армията">${p.board.map(m=>m.emo).join('')}</div>
@@ -808,7 +875,9 @@ function renderSide(){
     <details class="howai"><summary><b>Как мисли ИИ?</b></summary>
     <p>Всеки бот следва кратък списък с правила, написани от човек („стратегия“). Всеки рунд той проверява златото си, разглежда магазина,
     дава на всеки миньон <b>оценка</b> (атака + живот + бонус точки за умения) и купува този с най-висока оценка.
-    Трите бота се различават само по това <i>кога</i> решават да подобрят магазина.</p>
+    Всяка игра срещу теб излизат 3 случайни бота от 7. Простите (опит ●○○) гледат само какво има в момента.
+    По-опитните (●●○ и ●●●) знаят и „кривата“ на добрите играчи: <i>кога</i> да подобрят магазина, кога да харчат злато за обновяване,
+    как да ловуват тройки и как да подредят армията.</p>
     <p>Съвременният ИИ като ChatGPT или Claude работи по различен начин: никой не пише правилата на ръка.
     Той се <b>учи</b> от огромно количество примери. Тези ботове са от „старата школа“ и затова е лесно да се проследи какво правят.</p></details>`;
 }

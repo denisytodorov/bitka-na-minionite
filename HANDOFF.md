@@ -20,9 +20,14 @@ It's made for the user's dad, who plays when he's bored of Battlegrounds. He fin
 - **Damage to the loser:** winner's tier + the tiers of the winner's surviving minions.
 - **Pairing:** with an odd number of players alive, one fights a "ghost" copy of another player's army ("Твоят призрак" when it's yours).
 - **Bots:** they score minions with `score()`: attack + health + keyword bonuses + triple bonus. Their thoughts show in the left panel.
-  - Strategies: Ръждьо (aggressive), Проф. Байт (builder: always upgrades), Лейди Логика (balanced).
+  - **Bot pool (`BOTS`, 7 bots, 3 random per game via `pickBots`).** Each has an `skill` level shown as "Опит ●●○" and a set of skills (`sk`) used in `aiTurn`:
+    - ●○○ simple, current-state only: Ръждьо (aggressive), Проф. Байт (builder: always upgrades), Лейди Логика (balanced).
+    - ●●○ Капитан Крива (`curve`: upgrades by the `CURVE` schedule: tier 2 on round 2, 3 on 5, 4 on 7, 5 on 9), Сврака (`triples` + `roll`: values pairs, refreshes to find the third), Механикус (`trim` + `roll` + `position`: swaps weak minions, spends spare gold on refreshes, smart ordering).
+    - ●●● Гросмайстор: all of the above.
+    - Every skill has its own thought line (📈 🔎 🎲 ♻️ 📐). `BOT_POOL` can restrict the pool for tests.
+    - Strength (player follows hints on Normal vs 3 copies of one bot, 30 games, wins): simple bots 3–6, Сврака 2, Механикус 5, Капитан Крива 1, Гросмайстор 0.
 - **Golden triples:** 3 copies merge into a golden minion (double base stats, keeps buffs). The reward is a pick of 1 of 3 minions from tier+1 (`discoverOptions`, `discoverHTML`). Bots get the same reward. The shop shows an "имаш N/3" counter.
-- **Heroes (`HEROES`):** before round 1 you pick 1 of 3 random heroes (`G.phase === 'hero'`). Each bot also gets 3 and picks with its `HERO_LIKES` list, explaining the choice in its thoughts.
+- **Heroes (`HEROES`):** before round 1 you pick 1 of 3 random heroes (`G.phase === 'hero'`). Each bot also gets 3 and picks with its `likes` list (in `BOTS`), explaining the choice in its thoughts.
   - Passive: 💰 Търговец (first refresh each round is free), 🏰 Архитект (upgrade costs 1 less), 🍀 Късметлия (+2 gold next round after a loss), 🛡️ Пазител (2 leftmost minions without Shield get Shield at combat start), 📣 Пълководец (+1 attack to all at combat start), 🎺 Глашатай (Battlecries trigger twice), ❤️ Крепост (50 health; was 40, buffed because it rarely won), 🎯 Колекционер (shop always shows a minion you own).
   - Button, once per round: 🔨 Ковач (1 gold, random minion +1/+1), 🐔 Квачка (2 gold, summon a 1/1 Пиленце; 3 Пиленца make a golden triple).
   - **Every buff glows** (user's rule: "every buff that happens should be displayed this way"): the minion flashes gold, a big label pops up, and the changed stat circle pulses green. Shop: `addFx(p, m, text)` stores on `p.fx` (human only), and the shop render shows it once. It's used by Battlecries (summed, so Глашатай shows "+4/+4"), golden merges ("✨") and hero buttons. Fights: `heroStart` fills a frame's `fx` map (Пазител "🛡️", Пълководец "+1 ⚔️"), and `play()` holds that frame for 1.6s. CSS: `.buffed`, `.buffpop`, `.bfa/.bfh`. **New buff mechanics should call `addFx` too.** The button and the bot's thought show a running total (`p.powerTotal`, `powerTotalText`). The play-tester felt Ковач was weak, but sims put it at ~43% wins on Normal (random hero ~25%), so we made it more visible instead of stronger.
@@ -33,13 +38,17 @@ It's made for the user's dad, who plays when he's bored of Battlegrounds. He fin
   - Normal: bots make no mistakes and get +1 gold per round from round 8 (`BOT_EDGE=1`, `EDGE_FROM=8`; it was 5 before heroes).
 - **"Как мисли ИИ?":** an explainer in the left panel contrasting rule-based bots with learning AI.
 
-## Balance (simulated games with heroes, player follows every hint, random hero)
-| Difficulty | 1st | 2nd | 3rd | 4th |
-|---|---|---|---|---|
-| Easy (40 games) | 35 | 4 | 1 | 0 |
-| Normal (150 games, `EDGE_FROM=8`) | 38 | 62 | 45 | 5 |
+## Balance (bot pool of 7, random hero, simulated player)
+The user chose a **harder game**: no extra help for the player ("dont gold cheat for the human player - I would rather the game be harder"). So the smart bots made Normal harder on purpose.
 
-Two runs of 150 Normal games gave 25% and 37% wins, so treat ±6% as noise.
+| Setting | 1st | 2nd | 3rd | 4th |
+|---|---|---|---|---|
+| Easy, follows hints (40 games) | 23 | 16 | 1 | 0 |
+| Easy, weak player (40) | 0 | 10 | 25 | 5 |
+| Normal, follows hints (80) | 14 | 33 | 25 | 8 |
+| Normal, weak player (40) | 0 | 2 | 19 | 19 |
+
+Before the pool, with only the 3 simple bots, Normal hint-follower won ~38% (100 games). Things tried that barely helped the player on Normal: removing the bot gold bonus (17%), teaching the 💡 hint the curve (20%), one smart bot + two simple (15%).
 Крепост at 50 health on Normal (80 games): 13 / 39 / 28 / 0, so it never finished 4th.
 
 A player who just buys the first minion in the shop usually finishes 2nd–3rd on Easy and 3rd–4th on Normal.
