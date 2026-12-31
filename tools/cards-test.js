@@ -92,6 +92,61 @@ check('AI values the dragon mechanics only when the board fits', () => {
   assert(r.halaFit >= 5, 'hala ' + r.halaFit); assert(r.queenFit >= 4, 'queen ' + r.queenFit); assert(r.spark === 2, 'spark ' + r.spark);
 });
 
+// ---------- Task 4: undead mechanics ----------
+check('Undead Deathrattle buff: other undead +2/+2 with a glow; owner wording for player, ghost and bot', () => {
+  const r = inGame(`(() => { const out = {};
+    for (const name of ['Ти', 'Твоят призрак', 'Сврака']){
+      const r = simulate(tboard([{a:1,h:1,drBuff:{a:2,h:2},tr:'undead'}, {a:0,h:10,tr:'undead'}, {a:0,h:10,tr:'beast'}]), tboard([{a:5,h:100}]), name, 'Ръждьо');
+      const f = r.frames.find(f => /получават \\+2\\/\\+2/.test(f.msg));
+      out[name] = f ? {msg: f.msg, u: [f.a.find(m => m.tribe === 'undead').atk, f.a.find(m => m.tribe === 'undead').hp], b: f.a.find(m => m.tribe === 'beast').hp,
+                       fx: f.fx && f.fx[f.a.find(m => m.tribe === 'undead').uid]} : null; }
+    return out; })()`);
+  assert(r['Ти'] && /твоите немъртви получават \+2\/\+2!/.test(r['Ти'].msg), JSON.stringify(r['Ти']));
+  assert(r['Твоят призрак'] && /немъртвите на твоя призрак получават/.test(r['Твоят призрак'].msg), JSON.stringify(r['Твоят призрак']));
+  assert(r['Сврака'] && /немъртвите на Сврака получават/.test(r['Сврака'].msg), JSON.stringify(r['Сврака']));
+  eq([r['Ти'].u, r['Ти'].b, r['Ти'].fx], [[2, 12], 10, '+2/+2']);
+});
+check('Reborn leader: a reborn undead comes back with +2/+2 more', () => {
+  const r = inGame(`(() => { const r = simulate(tboard([{a:0,h:50,rebornBuff:{a:2,h:2},tr:'undead'}, 'bone']), tboard([{a:5,h:100}]), 'Ти', 'Сврака');
+    const f = r.frames.find(f => /възкръсва/.test(f.msg)); const b = f.a.find(m => m.id === 'bone'); return {st: [b.atk, b.hp], msg: f.msg}; })()`);
+  eq(r.st, [4, 3]);
+  assert(/\(🧪 Тест: \+2\/\+2\)/.test(r.msg), r.msg);
+});
+check('Give Reborn: the leftmost other undead without it gets Reborn, with a 👻 glow', () => {
+  const r = inGame(`(() => { const r = simulate(tboard([{a:1,h:3,csReborn:1,tr:'undead'}, {a:1,h:1,tr:'undead'}, {a:1,h:1,tr:'undead'}]), [make('boar')], 'Ти', 'Сврака');
+    const f = r.frames[0]; return {first: f.a[1].reborn, second: f.a[2].reborn, fx: f.fx && f.fx[f.a[1].uid], msg: f.msg}; })()`);
+  eq([r.first, r.second, r.fx], [true, false, '👻']);
+  assert(/дава Възкръсване на Тест!/.test(r.msg), r.msg);
+});
+check('Give Reborn: nobody to give it to → no message', () => {
+  const r = inGame(`simulate(tboard([{a:1,h:3,csReborn:1,tr:'undead'}, {a:1,h:1,reborn:true,tr:'undead'}]), [make('boar')], 'Ти', 'Сврака').frames[0].msg`);
+  assert(!/Възкръсване/.test(r), r);
+});
+check('A full board of reborn and summoning undead never goes above 7', () => {
+  const r = inGame(`(() => { let worst = 0; for (let i = 0; i < 300; i++){
+      const A = tboard([{a:1,h:1,reborn:true,dr:{s:'skel',c:2},tr:'undead'}, 'lich', {a:1,h:1,reborn:true,drBuff:{a:1,h:1},tr:'undead'}, 'bone', {a:0,h:20,rebornBuff:{a:2,h:2},tr:'undead'}, {a:1,h:1,reborn:true,dr:{s:'skel',c:2},tr:'undead'}, 'vamp']);
+      const r = simulate(A, tboard([{a:9,h:400}]), 'Ти', 'Сврака');
+      r.frames.forEach(f => { worst = Math.max(worst, f.a.length); }); } return worst; })()`);
+  assert(r <= 7, 'largest board ' + r);
+});
+check('Golden doubles the undead mechanics', () => {
+  const r = inGame(`(() => { const g = def => { const t = tmake(def); return makeGolden([t, make(t.id), make(t.id)]); };
+    return [g({drBuff:{a:1,h:0},tr:'undead'}).drBuff, g({rebornBuff:{a:2,h:2},tr:'undead'}).rebornBuff, g({csReborn:1,tr:'undead'}).csReborn]; })()`);
+  eq(r, [{a:2,h:0}, {a:4,h:4}, 2]);
+});
+check('Undead card text', () => {
+  const r = inGame(`[describe(tmake({drBuff:{a:2,h:2},tr:'undead'})), describe(tmake({rebornBuff:{a:2,h:2},tr:'undead'})), describe(tmake({csReborn:1,tr:'undead'}))]`);
+  assert(/Последен дъх:<\/b> другите ти немъртви \+2\/\+2/.test(r[0]), r[0]);
+  assert(/Когато друг твой немъртъв възкръсне, получава \+2\/\+2/.test(r[1]), r[1]);
+  assert(/В началото на битката:<\/b> дай Възкръсване на един немъртъв/.test(r[2]), r[2]);
+});
+check('AI values the undead mechanics only when the board fits', () => {
+  const r = inGame(`(() => { const u = d => tmake({a:2,h:2,tr:'undead',...d}); const sc = (m, b) => score(m, b, null);
+    const witch = tmake({a:3,h:4,drBuff:{a:2,h:2},tr:'undead'}), digger = tmake({a:2,h:3,rebornBuff:{a:2,h:2},tr:'undead'}), king = tmake({a:6,h:6,csReborn:1,tr:'undead'});
+    return [sc(witch, [u(), u()]) - sc(witch, []), sc(digger, [u({reborn:true}), u({reborn:true})]) - sc(digger, [u(), u()]), sc(king, [u(), u()]) - sc(king, [])]; })()`);
+  assert(r[0] >= 4 && r[1] >= 4 && r[2] >= 3, JSON.stringify(r));
+});
+
 // ---------- card lists ----------
 const typeCount = tr => inGame(`POOL.filter(k => (T[k].tr || null) === ${JSON.stringify(tr)}).length`);
 check('dragons: 16 in the shop', () => eq(typeCount('dragon'), 16));

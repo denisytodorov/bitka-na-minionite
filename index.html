@@ -326,6 +326,9 @@ function describe(m){
   const kin = m.tribe ? TRIBES[m.tribe] : null;
   if (m.grow) p.push(`Когато друг твой ${kin.one} умре, получава +${m.grow.a}/+${m.grow.h}`);
   if (m.drShield) p.push(m.drShield === true ? '<b>Последен дъх:</b> дай Щит на всички приятели' : `<b>Последен дъх:</b> дай Щит на ${TRIBES[m.drShield].def} си`);
+  if (m.drBuff) p.push(`<b>Последен дъх:</b> другите ти ${TRIBES[m.tribe].pl} +${m.drBuff.a}/+${m.drBuff.h}`);
+  if (m.rebornBuff) p.push(`Когато друг твой ${TRIBES[m.tribe].one} възкръсне, получава +${m.rebornBuff.a}/+${m.rebornBuff.h}`);
+  if (m.csReborn) p.push(`<b>В началото на битката:</b> дай Възкръсване на ${m.csReborn > 1 ? m.csReborn + ' немъртви' : 'един немъртъв'}`);
   if (m.csShield) p.push(`<b>В началото на битката:</b> дай Щит на ${m.csShield >= 6 ? 'всички други дракони' : m.csShield > 1 ? m.csShield + ' дракона' : 'един дракон'} без Щит`);
   if (m.cs) p.push(`<b>В началото на битката:</b> другите ти ${kin.pl} ${m.cs.h ? `+${m.cs.a}/+${m.cs.h}` : `+${m.cs.a} атака`}`);
   if (m.ts) p.push(`<b>В началото на хода:</b> другите ти ${kin.pl} +${m.ts.a}/+${m.ts.h}`);
@@ -515,6 +518,8 @@ function tribeTurn(p){
   return got.size === 1 ? `${src}: ${p.human ? 'твоят' : 'моят'} ${tr.one} расте!`
                         : `${src}: ${p.human ? 'твоите' : 'моите'} ${got.size} ${tr.cnt} растат!`;
 }
+// „твоите зверове“ / „зверовете на твоя призрак“ / „зверовете на Сврака“ (who = TRIBES[tr] or {pl, def})
+const ownerOf = (name, who) => name === 'Ти' ? 'твоите ' + who.pl : name === 'Твоят призрак' ? who.def + ' на твоя призрак' : who.def + ' на ' + name;
 // В началото на битката (Лъв вожд, Вулканов дракон): другите от типа получават +A атака (+H живот, ако има)
 function tribeStart(arr, name){
   const leaders = arr.filter(m => m.cs);
@@ -533,6 +538,12 @@ function tribeStart(arr, name){
     got.forEach(x => x.shield = true);
     if (got.length) msgs.push(`${m.emo} ${m.name} дава Щит на ${got.map(x => x.name).join(' и ')}!`);
   });
+  // Кралят на мъртвите: Възкръсване на най-левите други от типа без него
+  arr.filter(m => m.csReborn).forEach(m => {
+    const got = arr.filter(x => x !== m && x.tribe === m.tribe && !x.reborn).slice(0, m.csReborn);
+    got.forEach(x => x.reborn = true);
+    if (got.length) msgs.push(`${m.emo} ${m.name} дава Възкръсване на ${got.map(x => x.name).join(' и ')}!`);
+  });
   return msgs;
 }
 // Колко точки струва синергията с типа (за оценката на ИИ)
@@ -544,7 +555,10 @@ function tribeBonus(m, board){
   if (m.ts) s += kin * (m.ts.a + m.ts.h) * 1.5;
   if (m.grow) s += kin * (m.grow.a + m.grow.h);
   if (m.csShield) s += Math.min(kin * 2.5, m.csShield * 4);
-  if (m.tribe) others.forEach(x => { if (x.tribe !== m.tribe) return; if (x.cs) s += (x.cs.a + (x.cs.h || 0)) * 1.5; if (x.ts) s += (x.ts.a + x.ts.h) * 1.5; if (x.grow) s += x.grow.a + x.grow.h; if (x.csShield && !m.shield) s += 2; });
+  if (m.drBuff) s += kin * (m.drBuff.a + m.drBuff.h) * 0.75;
+  if (m.rebornBuff) s += others.filter(x => x.tribe === m.tribe && x.reborn).length * (m.rebornBuff.a + m.rebornBuff.h);
+  if (m.csReborn) s += Math.min(m.csReborn, kin) * 3;
+  if (m.tribe) others.forEach(x => { if (x.tribe !== m.tribe) return; if (x.cs) s += (x.cs.a + (x.cs.h || 0)) * 1.5; if (x.ts) s += (x.ts.a + x.ts.h) * 1.5; if (x.grow) s += x.grow.a + x.grow.h; if (x.csShield && !m.shield) s += 2; if ((x.drBuff || x.csReborn || (x.rebornBuff && m.reborn))) s += 2; });
   return Math.round(s);
 }
 
@@ -732,11 +746,11 @@ function simulate(A, B, nameA, nameB, heroA, heroB){
   const snap = (msg, extra={}) => frames.push({a:s[0].map(clone), b:s[1].map(clone), msg, ...extra});
   const names = [nameA, nameB];
   const fx = {};
-  const before = new Map([...s[0], ...s[1]].map(m => [m, {a:m.atk, h:m.hp, sh:m.shield}]));
+  const before = new Map([...s[0], ...s[1]].map(m => [m, {a:m.atk, h:m.hp, sh:m.shield, rb:m.reborn}]));
   const heroMsgs = [...heroStart(s[0], heroA, nameA), ...tribeStart(s[0], nameA), ...heroStart(s[1], heroB, nameB), ...tribeStart(s[1], nameB)];
   before.forEach((b, m) => {
     const da = m.atk - b.a, dh = m.hp - b.h;
-    const t = (!b.sh && m.shield ? '🛡️' : '') + (dh > 0 ? `+${da}/+${dh}` : da > 0 ? `+${da} ⚔️` : '');
+    const t = (!b.sh && m.shield ? '🛡️' : '') + (!b.rb && m.reborn ? '👻' : '') + (dh > 0 ? `+${da}/+${dh}` : da > 0 ? `+${da} ⚔️` : '');
     if (t) fx[m.uid] = t;
   });
   if (heroMsgs.length) snap(heroMsgs.join(' '), {fx});
@@ -751,19 +765,23 @@ function simulate(A, B, nameA, nameB, heroA, heroB){
   };
   const cleanup = (si, msgs, fxc) => {
     const arr = s[si], out = []; let np = ptr[si];
-    const deaths = {}, shieldFrom = [];
+    const deaths = {}, shieldFrom = [], buffFrom = [];
     arr.forEach((m, j) => {
       if (m.hp > 0){ out.push(m); return; }
       msgs.push(`${m.name} умира.`);
       if (j < ptr[si]) np--;
       if (m.tribe) deaths[m.tribe] = (deaths[m.tribe] || 0) + 1;
       if (m.drShield) shieldFrom.push(m);
+      if (m.drBuff) buffFrom.push(m);
       // Възкръсване: връща се веднъж на същото място с основната си атака и 1 живот
       if (m.reborn){
         const r = m.golden ? makeGolden([make(m.id), make(m.id), make(m.id)]) : make(m.id);
         r.hp = 1; r.reborn = false;
+        // Гробокопач: живите водачи от типа дават още +A/+H на възкръсналия
+        const diggers = arr.filter(x => x !== m && x.hp > 0 && x.rebornBuff && x.tribe === m.tribe);
+        diggers.forEach(d => { r.atk += d.rebornBuff.a; r.hp += d.rebornBuff.h; });
         out.push(r); fxc[r.uid] = '👻';
-        msgs.push(`👻 ${m.golden ? 'ЗЛАТНИЯТ ' : ''}${m.name} възкръсва с 1 живот!`);
+        msgs.push(`👻 ${m.golden ? 'ЗЛАТНИЯТ ' : ''}${m.name} възкръсва с ${r.hp} живот!${diggers.map(d => ` (${d.emo} ${d.name}: +${d.rebornBuff.a}/+${d.rebornBuff.h})`).join('')}`);
         if (j < ptr[si]) np++;
       }
       if (m.dr){
@@ -781,6 +799,12 @@ function simulate(A, B, nameA, nameB, heroA, heroB){
       fxc[g.uid] = `+${g.grow.a * d}/+${g.grow.h * d}`;
       msgs.push(`${g.emo} ${g.name} ${g.tribe === 'beast' ? 'побеснява' : 'се подсилва'}: +${g.grow.a * d}/+${g.grow.h * d}!`);
     });
+    // Чумав плъх, Кървава вещица: при смъртта другите от типа получават +A/+H за битката
+    buffFrom.forEach(m => {
+      const got = out.filter(x => x.tribe === m.tribe);
+      got.forEach(x => { x.atk += m.drBuff.a; x.hp += m.drBuff.h; fxc[x.uid] = `+${m.drBuff.a}/+${m.drBuff.h}`; });
+      if (got.length) msgs.push(`${m.emo} Последен дъх: ${ownerOf(names[si], TRIBES[m.tribe])} получават +${m.drBuff.a}/+${m.drBuff.h}!`);
+    });
     // Древна костенурка (всички приятели), Ламя (само драконите): Щит при смъртта
     shieldFrom.forEach(m => {
       const tr = m.drShield === true ? null : m.drShield;
@@ -788,7 +812,7 @@ function simulate(A, B, nameA, nameB, heroA, heroB){
       got.forEach(x => { x.shield = true; fxc[x.uid] = '🛡️'; });
       if (!got.length) return;
       const who = tr ? TRIBES[tr] : {pl:'миньони', def:'миньоните'};
-      msgs.push(`${m.emo} Последен дъх: ${names[si] === 'Ти' ? 'твоите ' + who.pl : names[si] === 'Твоят призрак' ? who.def + ' на твоя призрак' : who.def + ' на ' + names[si]} получават Щит!`);
+      msgs.push(`${m.emo} Последен дъх: ${ownerOf(names[si], who)} получават Щит!`);
     });
     s[si] = out; ptr[si] = Math.max(0, np);
   };
