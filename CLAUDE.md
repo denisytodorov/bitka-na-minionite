@@ -58,6 +58,8 @@ Use the **/balance** skill (`.claude/skills/balance/SKILL.md`). It runs `node to
 
 **Crash test:** `node tools/balance.js crash` (5000 random fights; fails if a board ever exceeds 7).
 
+**Other tools** (all load the game through `tools/load-game.js`): `node tools/cards-test.js` (mechanic tests; run after any change to a mechanic), `node tools/cardvalue.js [K] [N] [ids…]` (what a type card's effect is worth in fights), `node tools/types.js [games] [diff]` (which types final boards end up as).
+
 ## Publishing (GitHub Pages)
 - Live game (the dad's link): https://denisytodorov.github.io/bitka-na-minionite/
 - Repo: https://github.com/denisytodorov/bitka-na-minionite (public, branch `main`, Pages serves the repo root).
