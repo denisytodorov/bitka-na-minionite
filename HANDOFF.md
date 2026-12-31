@@ -35,8 +35,8 @@ It's made for the user's dad, who plays when he's bored of Battlegrounds. He fin
     - Strength (player follows hints on Normal vs 3 copies of one bot, 30 games, wins): simple bots 3–6, Сврака 2, Механикус 5, Капитан Крива 1, Гросмайстор 0.
 - **Golden triples:** 3 copies merge into a golden minion (double base stats, keeps buffs). The reward is a pick of 1 of 3 minions from tier+1 (`discoverOptions`, `discoverHTML`). Bots get the same reward. The shop shows an "имаш N/3" counter.
 - **Heroes (`HEROES`):** before round 1 you pick 1 of 3 random heroes (`G.phase === 'hero'`). Each bot also gets 3 and picks with its `likes` list (in `BOTS`), explaining the choice in its thoughts.
-  - Passive: 💰 Търговец (first refresh each round is free), 🏰 Архитект (upgrade costs 1 less), 🍀 Късметлия (+2 gold next round after a loss), 🛡️ Пазител (2 leftmost minions without Shield get Shield at combat start), 📣 Пълководец (+1 attack to all at combat start), 🎺 Глашатай (Battlecries trigger twice), ❤️ Крепост (50 health; was 40, buffed because it rarely won), 🎯 Колекционер (shop always shows a minion you own).
-  - Button, once per round: 🔨 Ковач (1 gold, random minion +1/+1), 🐔 Квачка (2 gold, summon a 1/1 Пиленце; 3 Пиленца make a golden triple).
+  - Passive: 💰 Търговец (+1 gold every round), 🏰 Архитект (upgrade costs 1 less), 🍀 Късметлия (+2 gold next round after a loss), 🛡️ Пазител (2 leftmost minions without Shield get Shield at combat start), 📣 Пълководец (+1/+1 to all at combat start), 🎺 Глашатай (Battlecries trigger twice), ❤️ Крепост (60 health), 🎯 Колекционер (shop always shows a minion you own, preferring the third of a pair). `refreshCost` is now always 1 (kept as a hook for a free-refresh hero).
+  - Button, once per round: 🔨 Ковач (1 gold, random minion +1/+1), 🐔 Квачка (1 gold, summon a 1/1 Пиленце, which is a beast; 3 Пиленца make a golden triple).
   - **Every buff glows** (user's rule: "every buff that happens should be displayed this way"): the minion flashes gold, a big label pops up, and the changed stat circle pulses green. Shop: `addFx(p, m, text)` stores on `p.fx` (human only), and the shop render shows it once. It's used by Battlecries (summed, so Глашатай shows "+4/+4"), golden merges ("✨") and hero buttons. Fights: `heroStart` fills a frame's `fx` map (Пазител "🛡️", Пълководец "+1 ⚔️"), and `play()` holds that frame for 1.6s. CSS: `.buffed`, `.buffpop`, `.bfa/.bfh`. **New buff mechanics should call `addFx` too.** The button and the bot's thought show a running total (`p.powerTotal`, `powerTotalText`). The play-tester felt Ковач was weak, but sims put it at ~43% wins on Normal (random hero ~25%), so we made it more visible instead of stronger.
   - Shared helpers: `applyHero`, `upPrice`, `refreshCost`/`useRefresh`, `powerReady`/`usePower`, `shopIsWeak`, `heroStart` (called in `simulate`). Bots use the button with gold left over after buying. The 💡 hint suggests it too.
 - **💡 Съвет (`getHint`):** recommends buy, sell, upgrade, refresh or end turn, using the bots' scoring, and highlights the matching card or button in green.
@@ -45,25 +45,38 @@ It's made for the user's dad, who plays when he's bored of Battlegrounds. He fin
   - Normal: bots make no mistakes and get +1 gold per round from round 8 (`BOT_EDGE=1`, `EDGE_FROM=8`; it was 5 before heroes).
 - **"Как мисли ИИ?":** an explainer in the left panel contrasting rule-based bots with learning AI.
 
-## Balance (bot pool of 7, random hero, simulated player, after Beasts + Freeze)
+## Balance (bot pool of 7, random hero, simulated player, after Beasts + Freeze + hero buffs)
 The user chose a **harder game**: no extra help for the player ("dont gold cheat for the human player - I would rather the game be harder"). So the smart bots made Normal harder on purpose.
 
 | Setting | 1st | 2nd | 3rd | 4th |
 |---|---|---|---|---|
-| Easy, follows hints (80 games) | 45 | 33 | 2 | 0 |
-| Easy, weak player (60) | 0 | 14 | 33 | 13 |
-| Normal, follows hints (100) | 18 | 39 | 33 | 10 |
-| Normal, weak player (40) | 0 | 0 | 16 | 24 |
+| Easy, follows hints (80 games) | 48 | 30 | 2 | 0 |
+| Easy, weak player (50) | 0 | 13 | 29 | 8 |
+| Normal, follows hints (100) | 14 | 55 | 26 | 5 |
+| Normal, weak player (40) | 0 | 2 | 19 | 19 |
 
-Those are after Freeze. Beasts only, before Freeze: Easy hints 75/44/1/0 (120), Easy weak 0/17/48/15 (80), Normal hints 15/41/18/6 (80), Normal weak 0/0/14/26 (40).
+After Freeze, before the hero buffs: Easy hints 45/33/2/0 (80), Easy weak 0/14/33/13 (60), Normal hints 18/39/33/10 (100), Normal weak 0/0/16/24 (40). Beasts only, before Freeze: Easy hints 75/44/1/0 (120), Easy weak 0/17/48/15 (80), Normal hints 15/41/18/6 (80), Normal weak 0/0/14/26 (40).
 
 Before Beasts: Easy hints 23/16/1/0 (40), Easy weak 0/10/25/5 (40), Normal hints 14/33/25/8 (80), Normal weak 0/2/19/19 (40).
 
 Before the pool, with only the 3 simple bots, Normal hint-follower won ~38% (100 games). Things tried that barely helped the player on Normal: removing the bot gold bonus (17%), teaching the 💡 hint the curve (20%), one smart bot + two simple (15%).
-Крепост at 50 health on Normal (80 games): 13 / 39 / 28 / 0, so it never finished 4th.
+
 
 A player who just buys the first minion in the shop usually finishes 2nd–3rd on Easy and 3rd–4th on Normal.
-Per hero (Normal, 40 games each, before the Пазител buff and the EDGE change): Глашатай and Архитект were the strongest; Крепост won the least (it mostly finishes 2nd–3rd).
+**Per hero (Normal, hint-follower forced to each hero, 80 games each, Dec 2026).** The user chose to leave 🎺 Глашатай as the strongest hero and buff the weak ones instead.
+
+| Hero | Before buffs: wins / avg place | After buffs |
+|---|---|---|
+| 🎺 Глашатай (unchanged) | 30% / 2.14 | – |
+| 🔨 Ковач (unchanged) | 25% / 2.10 | – |
+| 🏰 Архитект, 🍀 Късметлия, 🛡️ Пазител (unchanged) | 15–16% / 2.2–2.35 | – |
+| 📣 Пълководец (+1 attack → +1/+1) | 5% / 2.35 | 23% / 2.04 |
+| 🐔 Квачка (2 gold → 1 gold) | 6% / 2.74 | 16% / 2.30 |
+| 💰 Търговец (free refresh → +1 gold every round; tried 2 free refreshes: 4%, and +1 shop slot: 11%) | 9% / 2.77 | 19% / 2.32 (120 games) |
+| ❤️ Крепост (50 → 60 health) | 8% / 2.46 | 10% / 2.33 (finishes high, rarely wins) |
+| 🎯 Колекционер (prefers the third of a pair) | 11% / 2.65 | 9% / 2.49 |
+
+Bots with Глашатай win ~47–51% of their games (an average bot hero ~28%).
 
 ## How to test
 - **Open it:** use the Browser pane on `file:///C:/Users/denis/OneDrive/Desktop/Battlegrounds/index.html`. The pane sometimes doesn't reload, so add `?v=N` to force a fresh load, and check a new global exists to confirm.

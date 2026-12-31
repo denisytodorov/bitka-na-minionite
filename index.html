@@ -203,16 +203,16 @@ const MAXT = 5, SHOPSZ = [0,3,4,4,5,5], BUY = 3, MAXB = 7, START_HP = 30;
 // Герои: всеки играч избира 1 от 3 в началото. cost = бутон (злато, веднъж на рунд), иначе е пасивна сила.
 // why = мисълта на бота, когато го избере
 const HEROES = {
-  merchant: {n:'Търговец',    e:'💰', d:'Първото обновяване всеки рунд е безплатно.', why:'безплатното обновяване ще ми показва повече миньони.'},
+  merchant: {n:'Търговец',    e:'💰', d:'Всеки рунд получаваш +1 злато.', why:'повече злато всеки рунд = повече миньони.'},
   architect:{n:'Архитект',    e:'🏰', d:'Подобряването на магазина струва 1 злато по-малко.', why:'обичам да подобрявам магазина бързо.'},
   lucky:    {n:'Късметлия',   e:'🍀', d:'Когато загубиш битка, получаваш +2 злато в следващия рунд.', why:'дори да загубя, ще имам злато да се върна в играта.'},
   guard:    {n:'Пазител',     e:'🛡️', d:'В началото на битката двата ти най-леви миньона без Щит получават Щит.', why:'безплатни Щитове всяка битка са сигурна сила.'},
-  general:  {n:'Пълководец',  e:'📣', d:'В началото на битката всичките ти миньони получават +1 атака.', why:'повече атака = повече победи. Просто!'},
+  general:  {n:'Пълководец',  e:'📣', d:'В началото на битката всичките ти миньони получават +1/+1.', why:'по-силна армия във всяка битка. Просто!'},
   herald:   {n:'Глашатай',    e:'🎺', d:'Бойните ти викове се задействат два пъти.', why:'Бойните викове ще подсилват двойно.'},
-  fort:     {n:'Крепост',     e:'❤️', d:'Започваш с 50 живот вместо 30.', why:'повече живот значи повече време да се подсиля.'},
-  collector:{n:'Колекционер', e:'🎯', d:'Магазинът винаги показва поне един миньон, който вече имаш.', why:'ще събирам тройки и ЗЛАТНИ миньони.'},
+  fort:     {n:'Крепост',     e:'❤️', d:'Започваш с 60 живот вместо 30.', why:'повече живот значи повече време да се подсиля.'},
+  collector:{n:'Колекционер', e:'🎯', d:'Магазинът винаги показва миньон, който вече имаш – ако имаш двойка, показва третия.', why:'ще събирам тройки и ЗЛАТНИ миньони.'},
   smith:    {n:'Ковач',       e:'🔨', d:'Бутон (1 злато, веднъж на рунд): случаен твой миньон получава +1/+1.', btn:'+1/+1', cost:1, why:'остатъчното злато всеки рунд ще прави армията по-силна.'},
-  hen:      {n:'Квачка',      e:'🐔', d:'Бутон (2 злато, веднъж на рунд): призови Пиленце 1/1.', btn:'Пиленце', cost:2, why:'ще пълня армията с пиленца – а три правят ЗЛАТНО!'},
+  hen:      {n:'Квачка',      e:'🐔', d:'Бутон (1 злато, веднъж на рунд): призови Пиленце 1/1 (звяр).', btn:'Пиленце', cost:1, why:'ще пълня армията с пиленца – а три правят ЗЛАТНО!'},
 };
 // Пул от ботове: всяка игра излизат 3 случайни.
 // skill = колко „знае“ ботът (1–3 звезди). sk = какви умения има:
@@ -281,18 +281,20 @@ function roll(tier, p){
   // Колекционер: поне един миньон, който вече имаш
   if (p && p.hero === 'collector'){
     const owned = [...new Set(p.board.filter(x => !x.golden && ok.includes(x.id)).map(x => x.id))];
-    if (owned.length && !shop.some(m => owned.includes(m.id))) shop[rnd(shop.length)] = make(pick(owned));
+    const pairs = owned.filter(id => copiesOf(p.board, id) === 2);
+    const want = pairs.length ? pairs : owned;
+    if (want.length && !shop.some(m => want.includes(m.id))) shop[rnd(shop.length)] = make(pick(want));
   }
   return shop;
 }
 // ---------- Герои: общи правила за играча и ботовете ----------
 const heroOf = p => HEROES[p.hero] || null;
 const upPrice = (p, t) => Math.max(0, (UPCOST[t] || 0) - (p.hero === 'architect' ? 1 : 0));
-const refreshCost = p => p.hero === 'merchant' && !p.freeUsed ? 0 : 1;
-function useRefresh(p){ p.gold -= refreshCost(p); p.freeUsed = true; return roll(p.tier, p); }
+const refreshCost = p => 1;   // (hook for a free-refresh hero; none right now)
+function useRefresh(p){ p.gold -= refreshCost(p); p.freeUsed = (p.freeUsed | 0) + 1; return roll(p.tier, p); }
 function applyHero(p, id){
   p.hero = id;
-  if (id === 'fort'){ p.hp = p.maxHp = 50; }
+  if (id === 'fort'){ p.hp = p.maxHp = 60; }
   p.upCost = upPrice(p, p.tier);
 }
 // Бутонът на героя (Ковач / Квачка): може ли да се ползва сега?
@@ -328,7 +330,7 @@ function heroStart(arr, hero, name, fx = {}){
     ms.forEach(m => { m.shield = true; fx[m.uid] = '🛡️'; });
     if (ms.length) return [`🛡️ Пазител: ${ms.map(m => m.name).join(' и ')} ${ms.length > 1 ? 'получават' : 'получава'} Щит!`];
   }
-  if (hero === 'general'){ arr.forEach(m => { m.atk++; fx[m.uid] = '+1 ⚔️'; }); return [`📣 Пълководец: ${owner} получават +1 атака!`]; }
+  if (hero === 'general'){ arr.forEach(m => { m.atk++; m.hp++; fx[m.uid] = '+1/+1'; }); return [`📣 Пълководец: ${owner} получават +1/+1!`]; }
   return [];
 }
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),1800); }
@@ -588,10 +590,11 @@ function simulate(A, B, nameA, nameB, heroA, heroB){
   const snap = (msg, extra={}) => frames.push({a:s[0].map(clone), b:s[1].map(clone), msg, ...extra});
   const names = [nameA, nameB];
   const fx = {};
-  const before = new Map([...s[0], ...s[1]].map(m => [m, {a:m.atk, sh:m.shield}]));
+  const before = new Map([...s[0], ...s[1]].map(m => [m, {a:m.atk, h:m.hp, sh:m.shield}]));
   const heroMsgs = [...heroStart(s[0], heroA, nameA), ...beastStart(s[0], nameA), ...heroStart(s[1], heroB, nameB), ...beastStart(s[1], nameB)];
   before.forEach((b, m) => {
-    const t = (!b.sh && m.shield ? '🛡️' : '') + (m.atk > b.a ? `+${m.atk - b.a} ⚔️` : '');
+    const da = m.atk - b.a, dh = m.hp - b.h;
+    const t = (!b.sh && m.shield ? '🛡️' : '') + (dh > 0 ? `+${da}/+${dh}` : da > 0 ? `+${da} ⚔️` : '');
     if (t) fx[m.uid] = t;
   });
   if (heroMsgs.length) snap(heroMsgs.join(' '), {fx});
@@ -669,9 +672,9 @@ function startRound(){
   G.round++;
   G.players.filter(p => p.alive).forEach(p => {
     if (G.round > 1 && p.tier < MAXT) p.upCost = Math.max(0, p.upCost - 1);
-    p.gold = Math.min(G.round + 2, 10);
+    p.gold = Math.min(G.round + 2, 10) + (p.hero === 'merchant' ? 1 : 0);   // Търговец
     p.luckNow = p.luck || 0; p.gold += p.luckNow; p.luck = 0;   // Късметлия
-    p.freeUsed = false; p.powerUsed = false;
+    p.freeUsed = 0; p.powerUsed = false;
     p.turnMsg = turnStart(p);
   });
   if (!(G.frozen && G.shop.length)) G.shop = roll(human().tier, human());
@@ -752,7 +755,7 @@ function getHint(){
   const bestI = G.shop.length ? G.shop.reduce((bi,c,i) => sc(c) > sc(G.shop[bi]) ? i : bi, 0) : -1;
   const best = bestI >= 0 ? G.shop[bestI] : null;
   if (refreshCost(p) === 0 && p.gold >= BUY && p.board.length < MAXB && shopIsWeak(p, G.shop))
-    return {text:'💰 Търговец: магазинът е слаб, а първото обновяване днес е безплатно. Обнови!', act:'refresh'};
+    return {text:'💰 Търговец: магазинът е слаб, а имаш безплатно обновяване. Обнови!', act:'refresh'};
   if (best && p.gold >= BUY){
     if (p.board.length >= MAXB){
       const keep = x => score(x,[],p.hero) + beastBonus(x, p.board);
