@@ -13,7 +13,7 @@ h1{margin:0;font-size:22px;letter-spacing:1px}
 .stats{display:flex;gap:18px;font-weight:700;flex-wrap:wrap;align-items:center;font-size:18px}
 .gem{display:inline-block;width:14px;height:18px;margin-right:2px;background:#5aa9ff;clip-path:polygon(50% 0,100% 35%,50% 100%,0 35%);vertical-align:-3px}
 .gem.off{background:#5aa9ff33}
-.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px;padding:14px;max-width:1400px;margin:auto}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px;padding:14px;max-width:1600px;margin:auto}
 @media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
 .panel{background:var(--panel);border-radius:14px;padding:12px;box-shadow:0 4px 18px #0006}
 .panel h2{margin:2px 0 10px;font-size:15px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
@@ -122,6 +122,7 @@ button.ice.on{background:#9fdcff;color:#06324f}
 </style>
 </head>
 <body>
+<div id="app">
 <header>
   <h1>⚔️ Битка на миньоните</h1>
   <div class="stats" id="stats"></div>
@@ -150,7 +151,7 @@ button.ice.on{background:#9fdcff;color:#06324f}
     <p class="center" style="font-size:13px;color:var(--muted)">На „Лесно“ ботовете понякога правят грешки, а ти поемаш наполовина щети. На „Нормално“ ботовете играят без грешки и от 8-и рунд получават +1 бонус злато. Бутонът 💡 Съвет винаги подсказва какво е добре да купиш.</p>
   </div>
 </div>
-
+</div><!-- #app -->
 <script>
 // ---------- Данни ----------
 const T = {
@@ -1005,11 +1006,13 @@ document.addEventListener('pointermove', e => {
     const g = drag.card.cloneNode(true);
     g.classList.add('dragghost'); g.classList.remove('hinted');
     drag.dx = e.clientX - r.left; drag.dy = e.clientY - r.top;
-    document.body.appendChild(g); drag.ghost = g;
+    $('#app').appendChild(g); drag.ghost = g; drag.z = zoomOf(g);
+    g.style.zoom = (zoomOf(drag.card) / drag.z).toFixed(3);   // same size as the card under the finger
+    drag.z *= +g.style.zoom || 1;
     drag.card.classList.add('dragging');
   }
-  drag.ghost.style.left = (e.clientX - drag.dx) + 'px';
-  drag.ghost.style.top = (e.clientY - drag.dy) + 'px';
+  drag.ghost.style.left = (e.clientX - drag.dx) / drag.z + 'px';   // fixed position inside the zoomed page
+  drag.ghost.style.top = (e.clientY - drag.dy) / drag.z + 'px';
   clearDropMarks();
   const d = dropInfo(e.clientX, e.clientY);
   drag.zone = d.zone; drag.at = d.at;
@@ -1032,17 +1035,28 @@ document.addEventListener('pointerup', e => endDrag(e, true));
 document.addEventListener('pointercancel', e => endDrag(e, false));
 document.addEventListener('click', e => { if (eatClick){ e.stopPropagation(); e.preventDefault(); eatClick = false; } }, true);
 
+// Цялата игра е нарисувана за лаптоп 1366×768. На по-голям екран всичко се уголемява (CSS zoom на #app),
+// за да няма празни ивици отстрани. Никога не смаляваме тук: за тесни екрани има fitRows.
+const PAGE_W = 1366, PAGE_H = 768, PAGE_MAX = 1.8;
+function fitPage(){
+  if (typeof innerWidth !== 'number') return;   // headless (tools/balance.js): no screen
+  const z = Math.max(1, Math.min(innerWidth / PAGE_W, innerHeight / PAGE_H, PAGE_MAX));
+  $('#app').style.zoom = z > 1.01 ? z.toFixed(3) : '';
+}
+// Общото увеличение на елемент (страница × ред), за да превърнем екранни пиксели в CSS пиксели
+const zoomOf = el => { let z = 1; for (let x = el; x && x.nodeType === 1; x = x.parentElement){ const v = parseFloat(getComputedStyle(x).zoom); if (v) z *= v; } return z; };
 // Всички карти на един ред: ако не се събират, редът се смалява
 function fitRows(){
   document.querySelectorAll('#main .row').forEach(r => {
     r.style.zoom = '';
     const kids = [...r.children];
     if (!kids.length) return;
-    const need = kids[kids.length - 1].getBoundingClientRect().right - kids[0].getBoundingClientRect().left + 48;
+    // offsetLeft/offsetWidth are layout pixels, so the page zoom doesn't skew this
+    const last = kids[kids.length - 1], need = last.offsetLeft + last.offsetWidth - kids[0].offsetLeft + 48;
     if (need > r.clientWidth) r.style.zoom = (r.clientWidth / need).toFixed(3);
   });
 }
-window.addEventListener('resize', () => { if (G) fitRows(); });
+window.addEventListener('resize', () => { fitPage(); if (G) fitRows(); });
 
 // ---------- Изобразяване ----------
 function cardHTML(m, o={}){
@@ -1175,7 +1189,8 @@ function animateHit(f){
   main.style.setProperty('--impact', impact + 'ms');
   if (!A || !B || !A.animate) return;
   const ra = A.getBoundingClientRect(), rb = B.getBoundingClientRect();
-  const dx = (rb.left - ra.left) * 0.85, dy = (rb.top - ra.top) * 0.8;
+  const z = zoomOf(A);   // screen pixels → the card's own CSS pixels
+  const dx = (rb.left - ra.left) / z * 0.85, dy = (rb.top - ra.top) / z * 0.8;
   const base = 'translateY(-12px) scale(1.08)';
   A.animate([
     {transform: base},
@@ -1194,6 +1209,7 @@ function animateHit(f){
 }
 function render(){ renderSide(); renderMain(); }
 
+fitPage();
 newGame();
 </script>
 </body>
