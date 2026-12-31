@@ -13,22 +13,18 @@ h1{margin:0;font-size:22px;letter-spacing:1px}
 .stats{display:flex;gap:18px;font-weight:700;flex-wrap:wrap;align-items:center;font-size:16px}
 .gem{display:inline-block;width:14px;height:18px;margin-right:2px;background:#5aa9ff;clip-path:polygon(50% 0,100% 35%,50% 100%,0 35%);vertical-align:-3px}
 .gem.off{background:#5aa9ff33}
-.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;padding:14px;max-width:1400px;margin:auto}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px;padding:14px;max-width:1400px;margin:auto}
 @media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
 .panel{background:var(--panel);border-radius:14px;padding:12px;box-shadow:0 4px 18px #0006}
 .panel h2{margin:2px 0 10px;font-size:15px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
 .opp{background:var(--panel2);border-radius:10px;padding:10px;margin-bottom:10px;border:2px solid transparent}
 .opp.dead{opacity:.4}
 .opp.facing{border-color:var(--gold)}
-.opp .top{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.opp .top{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:700;font-size:14px;white-space:nowrap}
 .opp .style{font-size:12px;color:var(--gold)}
-.opp .rule{font-size:11.5px;color:var(--muted);margin-top:2px}
 .hpbar{height:8px;background:#0006;border-radius:4px;overflow:hidden;margin:6px 0}
 .hpbar>div{height:100%;background:var(--green);transition:width .5s}
 .mini{font-size:18px;min-height:22px}
-.thoughts{font-size:12px;color:#d8cff0;max-height:140px;overflow:auto;background:#0003;border-radius:8px;padding:4px 8px;margin-top:6px}
-.thoughts div{margin:3px 0}
-.howai{font-size:12.5px;color:var(--muted);line-height:1.45}
 .label{font-size:13px;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin:12px 0 8px}
 .row{display:flex;gap:14px;flex-wrap:nowrap;justify-content:center;min-height:186px;align-items:flex-start;padding:14px 14px 20px;background:#0003;border-radius:12px;position:relative;transition:background .15s,outline-color .15s;outline:3px dashed transparent;outline-offset:-3px}
 .row.drop-buy{background:#3ecf8e22;outline-color:var(--green)}
@@ -148,7 +144,7 @@ button.ice.on{background:#9fdcff;color:#06324f}
       <li>Умения: <b>Провокация</b> (сива форма на щит: трябва да бъде атакуван пръв), <b>Щит</b> (сияние: спира първия удар),
         <b>Боен вик</b> (действа при покупка), <b>Последен дъх</b> (действа, когато миньонът умре), <b>Възкръсване</b> (миньонът се връща веднъж с 1 живот).</li>
     </ul>
-    <p>🤖 <b>Гледай левия панел:</b> всеки противник е малък изкуствен интелект (ИИ). Виждаш стратегията му и какво „мисли“ всеки рунд.</p>
+    <p>🤖 <b>Левият панел</b> показва трите компютърни противника: живот, герой, ниво на магазина и армията им.</p>
     <p class="center"><b>Избери трудност:</b></p>
     <div class="btns"><button class="go" data-act="start" data-i="0">😊 Лесно</button><button data-act="start" data-i="1">😈 Нормално</button></div>
     <p class="center" style="font-size:13px;color:var(--muted)">На „Лесно“ ботовете понякога правят грешки, а ти поемаш наполовина щети. На „Нормално“ ботовете играят без грешки и от 8-и рунд получават +1 бонус злато. Бутонът 💡 Съвет винаги подсказва какво е добре да купиш.</p>
@@ -1081,21 +1077,12 @@ function renderSide(){
     <div class="opp ${p.alive?'':'dead'} ${facing && (facing===p || facing.name==='Призрак на '+p.name) ? 'facing' : ''}">
       <div class="top"><span>${p.emo} ${p.name}</span><span>❤️ ${Math.max(0,p.hp)}</span></div>
       <div class="hpbar"><div style="width:${Math.max(0,p.hp)/p.maxHp*100}%;background:${p.hp>15?'var(--green)':p.hp>7?'#f0b429':'var(--red)'}"></div></div>
-      <div class="style">Стратегия: ${p.style} · <span title="Колко знае ботът">Опит: ${'●'.repeat(p.skill)}${'○'.repeat(3 - p.skill)}</span> · ${'★'.repeat(p.tier)} Ниво ${p.tier}${p.alive?'':' · ☠️ отпадна (#'+p.place+')'}</div>
+      <div class="style">${'★'.repeat(p.tier)} Ниво ${p.tier}${p.alive?'':' · ☠️ отпадна (#'+p.place+')'}</div>
       ${p.hero ? `<div class="herol" title="${HEROES[p.hero].d}">Герой: ${HEROES[p.hero].e} <b>${HEROES[p.hero].n}</b></div>` : ''}
-      <div class="rule">${p.rule}</div>
       <div class="mini" title="Миньони в армията">${p.board.map(m=>m.emo).join('')}</div>
-      <div class="thoughts">${p.thoughts.map(t=>`<div>${t}</div>`).join('')}</div>
     </div>`).join('');
-  $('#side').innerHTML = `<h2>🤖 ИИ противници</h2>${opps}
-    <details class="howai"><summary><b>Как мисли ИИ?</b></summary>
-    <p>Всеки бот следва кратък списък с правила, написани от човек („стратегия“). Всеки рунд той проверява златото си, разглежда магазина,
-    дава на всеки миньон <b>оценка</b> (атака + живот + бонус точки за умения) и купува този с най-висока оценка.
-    Всяка игра срещу теб излизат 3 случайни бота от 7. Простите (опит ●○○) гледат само какво има в момента.
-    По-опитните (●●○ и ●●●) знаят и „кривата“ на добрите играчи: <i>кога</i> да подобрят магазина, кога да харчат злато за обновяване,
-    как да ловуват тройки и как да подредят армията.</p>
-    <p>Съвременният ИИ като ChatGPT или Claude работи по различен начин: никой не пише правилата на ръка.
-    Той се <b>учи</b> от огромно количество примери. Тези ботове са от „старата школа“ и затова е лесно да се проследи какво правят.</p></details>`;
+  // Bot thoughts (p.thoughts) are still written by aiTurn, but not shown: the user found them too much (Dec 31)
+  $('#side').innerHTML = `<h2>🤖 Противници</h2>${opps}`;
 }
 
 function discoverHTML(p){
@@ -1120,7 +1107,7 @@ function renderMain(){
           <div class="hemo">${h.e}</div><div class="hnm">${h.n}</div>
           <div class="htag">${h.cost ? '🔘 Бутон' : '✨ Действа сама'}</div>
           <div class="htx">${h.d}</div></div>`; }).join('')}</div>
-      <p class="center" style="font-size:13px;color:var(--muted)">Ботовете също си избират герои – виж мислите им в левия панел.</p>`;
+      <p class="center" style="font-size:13px;color:var(--muted)">Ботовете също си избират герои – ще ги видиш в левия панел.</p>`;
     fitRows(); return;
   }
   if (G.phase === 'shop'){

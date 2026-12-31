@@ -21,7 +21,7 @@ For what's in the game and the current balance numbers, read **HANDOFF.md** firs
 | Render | `render` = `renderSide` + `renderMain`; `cardHTML(m, opts)`; `discoverHTML`; `animateHit` |
 | Combat | `simulate(A, B, nameA, nameB)` returns `{frames, win, left}`. Per attack: highlight frame → hits frame (animated) → cleanup frame |
 
-**Rule:** put new mechanics in shared functions (like `buyInto`) so the bots and the player both get them. Every buff must also show the gold glow + pop (`addFx` in the shop, a frame `fx` map in fights). Then give the bots a thought line explaining what they did. The bots' visible reasoning is the "how AI works" showcase.
+**Rule:** put new mechanics in shared functions (like `buyInto`) so the bots and the player both get them. Every buff must also show the gold glow + pop (`addFx` in the shop, a frame `fx` map in fights). Bot thoughts (`say` in `aiTurn`, stored on `p.thoughts`) are **no longer shown** (Dec 31: the user removed them to free space, since nobody read them). The code still writes them, so a thought line for a new mechanic is optional; don't add UI for them unless asked.
 
 ## Bulgarian text rules
 - **The player** is `name:'Ти'`. Sentences about the player need 2nd-person verbs: `Ти атакуваш / печелиш / поемаш`. Bots get 3rd person: `атакува / печели / поема`. Check `x.human` and branch.

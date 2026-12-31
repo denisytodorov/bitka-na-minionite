@@ -32,7 +32,8 @@ It's made for the user's dad, who plays when he's bored of Battlegrounds. He fin
   - Controls: Fast and Skip buttons.
 - **Damage to the loser:** winner's tier + the tiers of the winner's surviving minions.
 - **Pairing:** with an odd number of players alive, one fights a "ghost" copy of another player's army ("Твоят призрак" when it's yours).
-- **Bots:** they score minions with `score()`: attack + health + keyword bonuses + triple bonus. Their thoughts show in the left panel.
+- **Left panel (slimmed Dec 31, 300px → 220px):** each bot shows only name and health, shop level, hero and a mini army of emoji. The bots' thoughts, strategy text, "Опит" dots and the "Как мисли ИИ?" explainer were removed (the user said nobody used them, and the freed width lets 7 cards fit without shrinking at laptop size). `aiTurn` still fills `p.thoughts`, so they can come back (e.g. behind a 💭 button) if wanted.
+- **Bots:** they score minions with `score()`: attack + health + keyword bonuses + triple bonus.
   - **Bot pool (`BOTS`, 7 bots, 3 random per game via `pickBots`).** Each has an `skill` level shown as "Опит ●●○" and a set of skills (`sk`) used in `aiTurn`:
     - ●○○ simple, current-state only: Ръждьо (aggressive), Проф. Байт (builder: always upgrades), Лейди Логика (balanced).
     - ●●○ Капитан Крива (`curve`: upgrades by the `CURVE` schedule: tier 2 on round 2, 3 on 5, 4 on 7, 5 on 9), Сврака (`triples` + `roll`: values pairs, refreshes to find the third), Механикус (`trim` + `roll` + `position`: swaps weak minions, spends spare gold on refreshes, smart ordering).
@@ -49,7 +50,6 @@ It's made for the user's dad, who plays when he's bored of Battlegrounds. He fin
 - **Difficulty (picked on the welcome screen, stored in `DIFF`):**
   - Easy: bots pick a random minion 50% of the time, and the player takes half damage.
   - Normal: bots make no mistakes and get +1 gold per round from round 8 (`BOT_EDGE=1`, `EDGE_FROM=8`; it was 5 before heroes).
-- **"Как мисли ИИ?":** an explainer in the left panel contrasting rule-based bots with learning AI.
 
 ## Balance
 **Latest (after Dragons and Undead, 43 shop minions, Dec 31; 400/200/400/200 games):** Easy hints 230/150/18/2 (58% wins), Easy weak 0/46/113/41, Normal hints 57/167/129/47 (14%), Normal weak 0/7/85/108. All marked on target, but Normal hints dropped from 20% to 14% (more minions → fewer triples), and Easy weak finishes 4th a bit more often (15% → 20%).
