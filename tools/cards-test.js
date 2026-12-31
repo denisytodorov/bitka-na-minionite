@@ -174,11 +174,53 @@ check('Self growth card text, golden doubling and AI value', () => {
   eq([r[1], r[2]], [{a:2,h:2}, 6]);
 });
 
+// ---------- Task 6b: typeless amplifiers ----------
+const amp = (def, golden) => golden ? `(() => { const t = tmake(${def}); return makeGolden([t, make(t.id), make(t.id)]); })()` : `tmake(${def})`;
+check('echoCount: 1 without, 2 with one, 3 with a golden one, copies do not stack', () => {
+  eq(inGame(`[echoCount([], 'dr'), echoCount([${amp("{echo:'dr'}")}], 'dr'), echoCount([${amp("{echo:'dr'}", 1)}], 'dr'),
+              echoCount([${amp("{echo:'dr'}")}, ${amp("{echo:'dr'}")}], 'dr'), echoCount([${amp("{echo:'cs'}")}], 'dr')]`), [1, 2, 3, 2, 1]);
+});
+const nestFight = golden => `(() => { const r = simulate([${amp("{a:0,h:50,echo:'dr'}", golden)}, make('nest')], tboard([{a:5,h:100}]), 'Ти', 'Сврака');
+  const f = r.frames.find(f => /Последен дъх/.test(f.msg)); return f.a.filter(m => m.id === 'hatch').length; })()`;
+check('Deathrattles twice: Гнездо summons 2 (golden amplifier: 3)', () => eq([inGame(nestFight(0)), inGame(nestFight(1))], [2, 3]));
+check('Deathrattles twice: a Deathrattle buff is doubled too', () => {
+  const r = inGame(`(() => { const f = simulate([${amp("{a:0,h:50,echo:'dr'}")}, tmake({a:1,h:1,drBuff:{a:1,h:1},tr:'undead'}), tmake({a:0,h:10,tr:'undead'})], tboard([{a:5,h:100}]), 'Ти', 'Сврака').frames.find(f => /Последен дъх/.test(f.msg));
+    const u = f.a.find(m => m.tribe === 'undead'); return [u.atk, u.hp]; })()`);
+  eq(r, [2, 12]);
+});
+check('Start of combat twice: Лъв вожд gives +2/+2; hero powers stay single', () => {
+  const r = inGame(`(() => { const f = simulate([${amp("{a:0,h:50,echo:'cs'}")}, make('lion'), tmake({a:1,h:1,tr:'beast'})], [make('boar')], 'Ти', 'Сврака', 'general', null).frames[0];
+    return [f.a[2].atk, f.a[2].hp, /×2/.test(f.msg)]; })()`);
+  eq(r, [1 + 2 + 1, 1 + 2 + 1, true]);
+});
+check('Start of turn twice: growth +2/+2 and Златна кокошка +2 gold', () => {
+  const r = inGame(`(() => { const p = fakeP([${amp("{echo:'ts'}")}, make('squirrel'), make('hen')], {human:true, name:'Ти'}); turnStart(p);
+    return [p.board[1].atk, p.board[1].hp, p.gold]; })()`);
+  eq(r, [3, 3, 2]);
+});
+check('Full Reborn: Вампир comes back with full health (golden amplifier: +1/+1 more)', () => {
+  const back = golden => `(() => { const f = simulate([${amp("{a:0,h:50,fullReborn:true}", golden)}, make('vamp')], tboard([{a:9,h:100}]), 'Ти', 'Сврака').frames.find(f => /възкръсва/.test(f.msg));
+    const v = f.a.find(m => m.id === 'vamp'); return [v.atk, v.hp]; })()`;
+  eq([inGame(back(0)), inGame(back(1))], [[3, 2], [4, 3]]);
+});
+check('Amplifier text and AI value (only when the board fits)', () => {
+  const r = inGame(`(() => { const sc = (m, b) => score(m, b, null);
+    const ring = tmake({a:2,h:5,echo:'dr'}), drum = tmake({a:3,h:6,echo:'cs'}), dawn = tmake({a:3,h:6,echo:'ts'}), angel = tmake({a:3,h:5,fullReborn:true});
+    return {text: [describe(ring), describe(drum), describe(dawn), describe(angel)],
+      fit: [sc(ring, [make('nest'), make('lich')]) - sc(ring, []), sc(drum, [make('lion'), make('boar')]) - sc(drum, []), sc(dawn, [make('squirrel'), make('hen')]) - sc(dawn, []), sc(angel, [make('vamp'), make('dk')]) - sc(angel, [])]}; })()`);
+  assert(/Последни дъхове<\/b> се задействат два пъти/.test(r.text[0]), r.text[0]);
+  assert(/В началото на битката<\/b> на миньоните ти се задействат два пъти/.test(r.text[1]), r.text[1]);
+  assert(/В началото на хода<\/b> на миньоните ти се задействат два пъти/.test(r.text[2]), r.text[2]);
+  assert(/Възкръсване<\/b> се връщат с пълен живот/.test(r.text[3]), r.text[3]);
+  assert(r.fit.every(x => x >= 3), JSON.stringify(r.fit));
+});
+
 // ---------- card lists ----------
 const typeCount = tr => inGame(`POOL.filter(k => (T[k].tr || null) === ${JSON.stringify(tr)}).length`);
 check('dragons: 16 in the shop', () => eq(typeCount('dragon'), 16));
 check('undead: 15 in the shop', () => eq(typeCount('undead'), 15));
 check('beasts: 16 in the shop', () => eq(typeCount('beast'), 16));
+check('typeless: 20 in the shop, 67 in all', () => eq([typeCount(null), inGame('POOL.length')], [20, 67]));
 check('big bodies removed; crab, hawk and turtle are typeless', () => {
   eq(inGame(`[T.mammoth, T.kraken, T.gator, T.titan].map(x => x === undefined)`), [true, true, true, true]);
   eq(inGame(`['crab', 'hawk', 'turtle'].map(k => make(k).tribe)`), [null, null, null]);
