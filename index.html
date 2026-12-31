@@ -170,11 +170,12 @@ button.ice.on{background:#9fdcff;color:#06324f}
 const T = {
   // Ниво 1
   cat:   {n:'Улична котка',   e:'🐱', t:1, a:2, h:1, tr:'beast'},
-  crab:  {n:'Калов рак',      e:'🦀', t:1, a:1, h:3, taunt:true, tr:'beast'},
+  crab:  {n:'Калов рак',      e:'🦀', t:1, a:1, h:3, taunt:true},
   beetle:{n:'Светещ бръмбар', e:'🪲', t:1, a:1, h:1, shield:true},
   nest:  {n:'Гнездо',         e:'🪺', t:1, a:1, h:2, dr:{s:'hatch',c:1}},
   squire:{n:'Весел оръженосец',e:'📯', t:1, a:1, h:1, bc:{all:false,a:1,h:1}},
   hen:   {n:'Златна кокошка', e:'🐓', t:1, a:1, h:2, tr:'beast', gold:1},
+  squirrel:{n:'Катеричка',     e:'🐿️', t:1, a:1, h:1, grows:{a:1,h:1}, tr:'beast'},
   egg:   {n:'Драконово яйце', e:'🥚', t:1, a:0, h:3, dr:{s:'whelp',c:1}, tr:'dragon'},
   spark: {n:'Искрица',        e:'⚡', t:1, a:1, h:1, shield:true, brk:2, tr:'dragon'},
   stardrake:{n:'Звездно драконче',e:'🌟', t:1, a:1, h:2, shield:true, tr:'dragon'},
@@ -187,6 +188,7 @@ const T = {
   pod:   {n:'Шушулка',        e:'🌰', t:2, a:2, h:2, dr:{s:'sprout',c:2}},
   owl:   {n:'Сова бард',      e:'🦉', t:2, a:2, h:3, bc:{all:false,a:1,h:1}, tr:'beast'},
   wolf:  {n:'Вълк копиеносец',e:'🐺', t:2, a:4, h:2, tr:'beast'},
+  rabbit:{n:'Заешка майка',    e:'🐇', t:2, a:1, h:2, dr:{s:'bunny',c:2}, tr:'beast'},
   chest: {n:'Сандък с монети', e:'💰', t:2, a:0, h:4, taunt:true, sell:3},
   tamer: {n:'Звероукротител', e:'🤠', t:2, a:2, h:3, bc:{all:true,tr:'beast',a:1,h:1}},
   fang:  {n:'Зъбат дракон',   e:'🦖', t:2, a:3, h:2, shield:true, tr:'dragon'},
@@ -197,11 +199,11 @@ const T = {
   digger:{n:'Гробокопач',      e:'⚰️', t:2, a:2, h:3, rebornBuff:{a:2,h:2}, tr:'undead'},
   // Ниво 3
   bear:  {n:'Мечок рицар',    e:'🐻', t:3, a:4, h:5, taunt:true, tr:'beast'},
-  hawk:  {n:'Огнен ястреб',   e:'🦅', t:3, a:3, h:3, shield:true, tr:'beast'},
+  hawk:  {n:'Огнен ястреб',   e:'🦅', t:3, a:3, h:3, shield:true},
   queen: {n:'Царица на роя',  e:'👑', t:3, a:3, h:3, dr:{s:'drone',c:2}},
   smith: {n:'Трол ковач',     e:'🔨', t:3, a:2, h:3, bc:{all:true,a:1,h:1}},
-  gator: {n:'Алигатор',       e:'🐊', t:3, a:5, h:4, tr:'beast'},
   lion:  {n:'Лъв вожд',       e:'🦁', t:3, a:3, h:4, tr:'beast', cs:{a:1,h:1}},
+  calf:  {n:'Слонче',         e:'🐘', t:3, a:2, h:4, grows:{a:1,h:2}, tr:'beast'},
   neck:  {n:'Дълговрат дракон',e:'🦕', t:3, a:3, h:5, taunt:true, tr:'dragon'},
   dqueen:{n:'Драконова царица',e:'👸', t:3, a:3, h:4, csShield:1, tr:'dragon'},
   thunder:{n:'Гръмотевичен дракон',e:'🌩️', t:3, a:3, h:3, shield:true, brk:3, tr:'dragon'},
@@ -211,7 +213,6 @@ const T = {
   witch: {n:'Кървава вещица',  e:'🩸', t:3, a:3, h:4, drBuff:{a:2,h:2}, tr:'undead'},
   necro: {n:'Некромант',     e:'🕯️', t:3, a:3, h:4, bc:{all:true,tr:'undead',a:1,h:2}},
   // Ниво 4
-  titan: {n:'Каменен титан',  e:'🗿', t:4, a:4, h:8, taunt:true},
   drake: {n:'Бурен дракон',   e:'🐉', t:4, a:6, h:5, shield:true, tr:'dragon'},
   volcano:{n:'Вулканов дракон',e:'🌋', t:4, a:4, h:5, tr:'dragon', cs:{a:2}},
   lamia: {n:'Ламя',           e:'🐍', t:4, a:4, h:6, taunt:true, drShield:'dragon', tr:'dragon'},
@@ -221,16 +222,17 @@ const T = {
   shade: {n:'Нощна сянка',     e:'🌑', t:4, a:5, h:3, reborn:true, tr:'undead'},
   chief: {n:'Военен вожд',    e:'🪖', t:4, a:4, h:5, bc:{all:true,a:1,h:1}},
   toad:  {n:'Блатна жаба',    e:'🐸', t:4, a:4, h:4, dr:{s:'toadlet',c:1}, tr:'beast'},
-  mammoth:{n:'Мамут',         e:'🦣', t:4, a:7, h:7, tr:'beast'},
   elk:   {n:'Горски елен',    e:'🦌', t:4, a:4, h:4, tr:'beast', ts:{a:1,h:1}},
+  bison: {n:'Бизон',          e:'🦬', t:4, a:4, h:5, taunt:true, grows:{a:1,h:1}, tr:'beast'},
   // Ниво 5
   wyrm:  {n:'Древен змей',    e:'🐲', t:5, a:7, h:7, taunt:true, shield:true, tr:'dragon'},
   lich:  {n:'Костен лич',     e:'🧟', t:5, a:5, h:5, dr:{s:'skel',c:3}, tr:'undead'},
   dk:    {n:'Рицар на смъртта',e:'☠️', t:5, a:6, h:6, taunt:true, reborn:true, tr:'undead'},
   kingdead:{n:'Кралят на мъртвите',e:'🌘', t:5, a:6, h:6, csReborn:1, tr:'undead'},
-  kraken:{n:'Кракен',         e:'🦑', t:5, a:10,h:10, tr:'beast'},
   gorilla:{n:'Сребърна горила',e:'🦍', t:5, a:5, h:6, tr:'beast', grow:{a:2,h:2}},
-  turtle:{n:'Древна костенурка',e:'🐢', t:5, a:4, h:8, taunt:true, tr:'beast', drShield:true},
+  sabre: {n:'Саблезъб тигър',  e:'🐅', t:5, a:6, h:5, bc:{all:true,tr:'beast',a:2,h:2}, tr:'beast'},
+  leopard:{n:'Леопард',        e:'🐆', t:5, a:5, h:5, grows:{a:2,h:2}, tr:'beast'},
+  turtle:{n:'Древна костенурка',e:'🐢', t:5, a:4, h:8, taunt:true, drShield:true},
   mage:  {n:'Архимаг',        e:'🧙', t:5, a:4, h:6, bc:{all:false,a:0,h:0,give:true,n:1}},
   phoenix:{n:'Слънчев феникс',e:'🔥', t:5, a:6, h:6, shield:true, bc:{all:false,a:2,h:2}, tr:'dragon'},
   crystal:{n:'Кристален дракон',e:'💎', t:5, a:5, h:6, csShield:6, tr:'dragon'},
@@ -239,6 +241,7 @@ const T = {
   sprout:{n:'Кълн',           e:'🌱', t:1, a:1, h:1, tok:true},
   drone: {n:'Трутен',         e:'🐝', t:1, a:2, h:2, tok:true},
   toadlet:{n:'Голяма попова лъжичка',e:'🐟', t:1, a:4, h:4, tok:true, tr:'beast'},
+  bunny: {n:'Зайче',          e:'🐰', t:1, a:1, h:1, tok:true, tr:'beast'},
   skel:  {n:'Скелет',         e:'💀', t:1, a:3, h:3, tok:true, tr:'undead'},
   whelp: {n:'Драконче',       e:'🦎', t:1, a:3, h:2, tok:true, tr:'dragon'},
 };
@@ -338,6 +341,7 @@ function describe(m){
   if (m.drBuff) p.push(`<b>Последен дъх:</b> другите ти ${TRIBES[m.tribe].pl} ${buffText(m.drBuff)}`);
   if (m.rebornBuff) p.push(`Когато друг твой ${TRIBES[m.tribe].one} възкръсне, получава +${m.rebornBuff.a}/+${m.rebornBuff.h}`);
   if (m.csReborn) p.push(`<b>В началото на битката:</b> дай Възкръсване на ${m.csReborn > 1 ? m.csReborn + ' немъртви' : 'един немъртъв'}`);
+  if (m.grows) p.push(`<b>В началото на хода:</b> получава +${m.grows.a}/+${m.grows.h} завинаги`);
   if (m.csShield) p.push(`<b>В началото на битката:</b> дай Щит на ${m.csShield >= 6 ? 'всички други дракони' : m.csShield > 1 ? m.csShield + ' дракона' : 'един дракон'} без Щит`);
   if (m.cs) p.push(`<b>В началото на битката:</b> другите ти ${kin.pl} ${m.cs.h ? `+${m.cs.a}/+${m.cs.h}` : `+${m.cs.a} атака`}`);
   if (m.ts) p.push(`<b>В началото на хода:</b> другите ти ${kin.pl} +${m.ts.a}/+${m.ts.h}`);
@@ -520,12 +524,25 @@ function tribeTurn(p){
     x.atk += m.ts.a; x.hp += m.ts.h;
     const g = got.get(x) || [0,0]; got.set(x, [g[0] + m.ts.a, g[1] + m.ts.h]);
   }));
+  const fromLeaders = got.size;
+  // Катеричка, Слонче, Бизон, Леопард: растат сами, трайно
+  const growers = p.board.filter(m => m.grows);
+  growers.forEach(m => {
+    m.atk += m.grows.a; m.hp += m.grows.h;
+    const g = got.get(m) || [0,0]; got.set(m, [g[0] + m.grows.a, g[1] + m.grows.h]);
+  });
   if (!got.size) return '';
   got.forEach(([a,h], x) => addFx(p, x, `+${a}/+${h}`));
-  const src = [...new Set(leaders.map(m => m.emo + ' ' + m.name))].join(' и ');
-  const tr = TRIBES[leaders[0].tribe];
-  return got.size === 1 ? `${src}: ${p.human ? 'твоят' : 'моят'} ${tr.one} расте!`
-                        : `${src}: ${p.human ? 'твоите' : 'моите'} ${got.size} ${tr.cnt} растат!`;
+  const msgs = [];
+  if (fromLeaders){
+    const src = [...new Set(leaders.map(m => m.emo + ' ' + m.name))].join(' и ');
+    const tr = TRIBES[leaders[0].tribe];
+    msgs.push(fromLeaders === 1 ? `${src}: ${p.human ? 'твоят' : 'моят'} ${tr.one} расте!`
+                                : `${src}: ${p.human ? 'твоите' : 'моите'} ${fromLeaders} ${tr.cnt} растат!`);
+  }
+  if (growers.length) msgs.push(growers.length === 1 ? `${growers[0].emo} ${growers[0].name} расте!`
+                                                     : `${growers.map(m => m.emo).join('')} ${p.human ? 'Твоите' : 'Моите'} ${growers.length} миньона растат!`);
+  return msgs.join(' ');
 }
 // „твоите зверове“ / „зверовете на твоя призрак“ / „зверовете на Сврака“ (who = TRIBES[tr] or {pl, def})
 // „+2/+2“ or „+1 атака“ (an attack-only buff) for text; glow labels use buffLabel
@@ -599,6 +616,7 @@ function score(m, board, hero){
   if (m.sell) s += (m.sell - 1) * 2;
   if (m.drShield) s += (m.drShield === true ? board.length : tribeIn(board, m.drShield)) * 2;
   if (m.brk && m.shield) s += m.brk;
+  if (m.grows) s += (m.grows.a + m.grows.h) * Math.min(3, Math.max(0, 10 - (G ? G.round : 1)));
   if (m.bc && m.bc.shield) s += 5 * Math.min(m.bc.n || 1, board.filter(x => x.tribe === m.bc.tr && !x.shield).length) * (hero === 'herald' ? 2 : 1);
   if (m.reborn) s += T[m.id].a * (m.golden ? 2 : 1) + 1;   // comes back once with base attack and 1 health
   s += tribeBonus(m, board);

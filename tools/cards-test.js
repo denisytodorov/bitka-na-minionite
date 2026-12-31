@@ -155,10 +155,34 @@ check('AI values the undead mechanics only when the board fits', () => {
   assert(r[0] >= 4 && r[1] >= 4 && r[2] >= 3, JSON.stringify(r));
 });
 
+// ---------- Task 6: beasts grow ----------
+check('Self growth: start of turn gives a permanent +1/+1 with a glow and a toast line', () => {
+  const r = inGame(`(() => { const p = fakeP(tboard([{a:1,h:1,grows:{a:1,h:1},tr:'beast'}]), {human:true, name:'Ти'});
+    const msg = turnStart(p); return {st: [p.board[0].atk, p.board[0].hp], fx: (p.fx || {})[p.board[0].uid], msg}; })()`);
+  eq([r.st, r.fx], [[2, 2], '+1/+1']);
+  assert(/расте!/.test(r.msg), r.msg);
+});
+check('Self growth and Горски елен together: one glow per minion with the total', () => {
+  const r = inGame(`(() => { const p = fakeP(tboard([{a:1,h:1,grows:{a:1,h:1},tr:'beast'}, 'elk']), {human:true, name:'Ти'});
+    turnStart(p); return [p.board[0].atk, p.board[0].hp, (p.fx || {})[p.board[0].uid]]; })()`);
+  eq(r, [3, 3, '+2/+2']);
+});
+check('Self growth card text, golden doubling and AI value', () => {
+  const r = inGame(`(() => { G.round = 2; const t = tmake({a:1,h:1,grows:{a:1,h:1},tr:'beast'});
+    return [describe(t), makeGolden([t, make(t.id), make(t.id)]).grows, score(t, [], null) - score(tmake({a:1,h:1,tr:'beast'}), [], null)]; })()`);
+  assert(/В началото на хода:<\/b> получава \+1\/\+1 завинаги/.test(r[0]), r[0]);
+  eq([r[1], r[2]], [{a:2,h:2}, 6]);
+});
+
 // ---------- card lists ----------
 const typeCount = tr => inGame(`POOL.filter(k => (T[k].tr || null) === ${JSON.stringify(tr)}).length`);
 check('dragons: 16 in the shop', () => eq(typeCount('dragon'), 16));
 check('undead: 15 in the shop', () => eq(typeCount('undead'), 15));
+check('beasts: 16 in the shop', () => eq(typeCount('beast'), 16));
+check('big bodies removed; crab, hawk and turtle are typeless', () => {
+  eq(inGame(`[T.mammoth, T.kraken, T.gator, T.titan].map(x => x === undefined)`), [true, true, true, true]);
+  eq(inGame(`['crab', 'hawk', 'turtle'].map(k => make(k).tribe)`), [null, null, null]);
+});
 check('no repeated emoji in the shop, and none of ❄️ ⚔️ 👑 except Царица на роя', () => {
   const r = inGame(`(() => { const seen = {}, bad = []; POOL.forEach(k => { const e = T[k].e;
     if (seen[e]) bad.push(e + ' ' + seen[e] + '/' + k); seen[e] = k;
