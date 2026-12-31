@@ -8,7 +8,13 @@ It's made for the user's dad, who plays when he's bored of Battlegrounds. He fin
 - **Players:** you and 3 bots, 30 health each, last one standing wins.
 - **Gold:** 3 in round 1, then +1 per round, up to 10. Minions cost 3, Refresh costs 1, selling gives 1.
 - **Shop tiers 1–5:** shop size is 3/4/4/5/5 by tier. Upgrade costs 5/7/8/9 and drops by 1 each round.
-- **Minions:** 24, plus 5 summoned tokens (`T` table). Keywords: Провокация (Taunt), Щит (Shield), Боен вик (Battlecry), Последен дъх (Deathrattle). Max 7 on the board. You can reorder with ◀ ▶; the leftmost attacks first.
+- **Minions:** 27, plus 5 summoned tokens (`T` table). Keywords: Провокация (Taunt), Щит (Shield), Боен вик (Battlecry), Последен дъх (Deathrattle). Max 7 on the board. You can reorder with ◀ ▶; the leftmost attacks first.
+- **🐾 Beasts (Зверове), the first minion type:** `beast:true` in `T` (13 minions incl. the Пиленце and Голяма попова лъжичка tokens). Cards show a light "🐾 Звяр" pill at the bottom (`.tribe`). Three synergy minions, each with a different trigger:
+  - 🤠 Звероукротител (tier 2, 2/3, not a beast): Battlecry, other beasts +1/+1 (`bc.beast`, handled in `buyInto`).
+  - 🦁 Лъв вожд (tier 3, 3/4, beast): at the start of combat, other beasts +1 attack (`cs`, `beastStart` in `simulate`; glows in the same frame as the hero buffs, labels are merged, e.g. "+2 ⚔️").
+  - 🦌 Горски елен (tier 4, 4/4, beast): at the start of your turn, other beasts get a permanent +1/+1 (`ts`, `turnStart` in `startRound`; the player sees the glow and a toast, bots say it in their thoughts).
+  - Golden versions double the effect. AI: `beastBonus` adds synergy points to `score`, and also protects leaders when bots and the hint choose what to sell. Bot thought lines start with 🐾 (`beastThought`), and the 💡 hint explains beast buys.
+  - Bots only lean into beasts when a leader shows up (about 1 in 9 final bot boards had 4+ beasts in a test). Next ideas: a Повелител на зверовете hero, a second type (Дракони: Бурен дракон, Древен змей, Слънчев феникс).
 - **Drag and drop** (pointer events, so mouse and touch both work): shop → army buys and inserts at the drop spot (`act('buy', i, at)`), army → shop sells, army → army reorders (`act('move', i, at)`). Clicking still works; a move under 8px counts as a click. Code: `dropInfo`, `endDrag`, CSS `.drop-buy/.drop-sell/.drop-move`, `.dragghost`.
 - **Status bar (`.pbar`):** health, shop level and gold sit in a big bar right above the shop buttons (play-test feedback: the top header was too far away). The header keeps difficulty, hero, round and health.
 - **One-line rows:** card rows never wrap. `fitRows()` (called at the end of `renderMain` and on resize) shrinks a row with CSS `zoom` if 7 cards don't fit.
@@ -38,15 +44,17 @@ It's made for the user's dad, who plays when he's bored of Battlegrounds. He fin
   - Normal: bots make no mistakes and get +1 gold per round from round 8 (`BOT_EDGE=1`, `EDGE_FROM=8`; it was 5 before heroes).
 - **"Как мисли ИИ?":** an explainer in the left panel contrasting rule-based bots with learning AI.
 
-## Balance (bot pool of 7, random hero, simulated player)
+## Balance (bot pool of 7, random hero, simulated player, after Beasts)
 The user chose a **harder game**: no extra help for the player ("dont gold cheat for the human player - I would rather the game be harder"). So the smart bots made Normal harder on purpose.
 
 | Setting | 1st | 2nd | 3rd | 4th |
 |---|---|---|---|---|
-| Easy, follows hints (40 games) | 23 | 16 | 1 | 0 |
-| Easy, weak player (40) | 0 | 10 | 25 | 5 |
-| Normal, follows hints (80) | 14 | 33 | 25 | 8 |
-| Normal, weak player (40) | 0 | 2 | 19 | 19 |
+| Easy, follows hints (120 games) | 75 | 44 | 1 | 0 |
+| Easy, weak player (80) | 0 | 17 | 48 | 15 |
+| Normal, follows hints (80) | 15 | 41 | 18 | 6 |
+| Normal, weak player (40) | 0 | 0 | 14 | 26 |
+
+Before Beasts: Easy hints 23/16/1/0 (40), Easy weak 0/10/25/5 (40), Normal hints 14/33/25/8 (80), Normal weak 0/2/19/19 (40).
 
 Before the pool, with only the 3 simple bots, Normal hint-follower won ~38% (100 games). Things tried that barely helped the player on Normal: removing the bot gold bonus (17%), teaching the 💡 hint the curve (20%), one smart bot + two simple (15%).
 Крепост at 50 health on Normal (80 games): 13 / 39 / 28 / 0, so it never finished 4th.
@@ -59,6 +67,6 @@ Per hero (Normal, 40 games each, before the Пазител buff and the EDGE cha
 - **Crash and balance tests:** call the game functions directly in JS: `newGame()`, `act(...)`, `getHint()`, `endTurn()`, then `clearTimeout(G.timer); finishCombat()`, and handle `G.discover` with `act('discover',0)`.
 
 ## Ideas not done yet
-- More minion variety and new effects
+- More minion types (Beasts are done) and economy minions (ideas: "+1 gold at the start of your turn", "sells for 3 gold")
 - See opponents' full boards on hover, and a summary of the bot-vs-bot fights
 - A "learning" bot that adapts from its wins and losses

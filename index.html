@@ -69,6 +69,7 @@ button.pulse{outline:3px solid var(--green);outline-offset:2px;animation:pulseg 
 .ptot{display:block;font-size:11px;font-weight:600;opacity:.9}
 .card .emo{font-size:40px;line-height:46px}
 .card .nm{font-size:12px;font-weight:700;line-height:1.15}
+.card .tribe{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:800;color:#3b2400;background:#ffd9a0;border-radius:8px;padding:0 6px;line-height:15px;white-space:nowrap}
 .card .tx{font-size:9.5px;color:#e4defa;line-height:1.2;margin-top:2px}
 .card .tier{position:absolute;top:3px;left:6px;font-size:10px;color:var(--gold)}
 .card .price{position:absolute;top:-10px;right:-10px;background:var(--gold);color:#2a1a00;border-radius:12px;padding:2px 7px;font-weight:800;font-size:12px}
@@ -139,6 +140,7 @@ button.heropw{background:#a8631a}
       <li><b>Фаза „Битка“:</b> миньоните атакуват сами. Загубилият поема щети.</li>
       <li>Умения: <b>Провокация</b> (сива форма на щит: трябва да бъде атакуван пръв), <b>Щит</b> (сияние: спира първия удар),
         <b>Боен вик</b> (действа при покупка), <b>Последен дъх</b> (действа, когато миньонът умре).</li>
+      <li>🐾 <b>Зверове:</b> някои миньони са зверове, а други ги подсилват. Събери повече зверове заедно!</li>
     </ul>
     <p>🤖 <b>Гледай левия панел:</b> всеки противник е малък изкуствен интелект (ИИ). Виждаш стратегията му и какво „мисли“ всеки рунд.</p>
     <p class="center"><b>Избери трудност:</b></p>
@@ -151,39 +153,42 @@ button.heropw{background:#a8631a}
 // ---------- Данни ----------
 const T = {
   // Ниво 1
-  cat:   {n:'Улична котка',   e:'🐱', t:1, a:2, h:1},
-  crab:  {n:'Калов рак',      e:'🦀', t:1, a:1, h:3, taunt:true},
+  cat:   {n:'Улична котка',   e:'🐱', t:1, a:2, h:1, beast:true},
+  crab:  {n:'Калов рак',      e:'🦀', t:1, a:1, h:3, taunt:true, beast:true},
   beetle:{n:'Светещ бръмбар', e:'🪲', t:1, a:1, h:1, shield:true},
   nest:  {n:'Гнездо',         e:'🪺', t:1, a:1, h:2, dr:{s:'hatch',c:1}},
   squire:{n:'Весел оръженосец',e:'📯', t:1, a:1, h:1, bc:{all:false,a:1,h:1}},
   // Ниво 2
-  boar:  {n:'Железен глиган', e:'🐗', t:2, a:3, h:3},
+  boar:  {n:'Железен глиган', e:'🐗', t:2, a:3, h:3, beast:true},
   golem: {n:'Тухлен голем',   e:'🧱', t:2, a:2, h:5, taunt:true},
   pod:   {n:'Шушулка',        e:'🌰', t:2, a:2, h:2, dr:{s:'sprout',c:2}},
-  owl:   {n:'Сова бард',      e:'🦉', t:2, a:2, h:3, bc:{all:false,a:2,h:1}},
-  wolf:  {n:'Вълк копиеносец',e:'🐺', t:2, a:4, h:2},
+  owl:   {n:'Сова бард',      e:'🦉', t:2, a:2, h:3, bc:{all:false,a:2,h:1}, beast:true},
+  wolf:  {n:'Вълк копиеносец',e:'🐺', t:2, a:4, h:2, beast:true},
+  tamer: {n:'Звероукротител', e:'🤠', t:2, a:2, h:3, bc:{all:true,beast:true,a:1,h:1}},
   // Ниво 3
-  bear:  {n:'Мечок рицар',    e:'🐻', t:3, a:4, h:5, taunt:true},
-  hawk:  {n:'Огнен ястреб',   e:'🦅', t:3, a:3, h:3, shield:true},
+  bear:  {n:'Мечок рицар',    e:'🐻', t:3, a:4, h:5, taunt:true, beast:true},
+  hawk:  {n:'Огнен ястреб',   e:'🦅', t:3, a:3, h:3, shield:true, beast:true},
   queen: {n:'Царица на роя',  e:'👑', t:3, a:3, h:3, dr:{s:'drone',c:2}},
   smith: {n:'Трол ковач',     e:'🔨', t:3, a:2, h:3, bc:{all:true,a:1,h:1}},
-  gator: {n:'Алигатор',       e:'🐊', t:3, a:5, h:4},
+  gator: {n:'Алигатор',       e:'🐊', t:3, a:5, h:4, beast:true},
+  lion:  {n:'Лъв вожд',       e:'🦁', t:3, a:3, h:4, beast:true, cs:{a:1}},
   // Ниво 4
   titan: {n:'Каменен титан',  e:'🗿', t:4, a:4, h:8, taunt:true},
   drake: {n:'Бурен дракон',   e:'🐉', t:4, a:6, h:5, shield:true},
   chief: {n:'Военен вожд',    e:'🪖', t:4, a:3, h:4, bc:{all:true,a:2,h:2}},
-  toad:  {n:'Блатна жаба',    e:'🐸', t:4, a:4, h:4, dr:{s:'toadlet',c:1}},
-  mammoth:{n:'Мамут',         e:'🦣', t:4, a:7, h:7},
+  toad:  {n:'Блатна жаба',    e:'🐸', t:4, a:4, h:4, dr:{s:'toadlet',c:1}, beast:true},
+  mammoth:{n:'Мамут',         e:'🦣', t:4, a:7, h:7, beast:true},
+  elk:   {n:'Горски елен',    e:'🦌', t:4, a:4, h:4, beast:true, ts:{a:1,h:1}},
   // Ниво 5
   wyrm:  {n:'Древен змей',    e:'🐲', t:5, a:7, h:7, taunt:true, shield:true},
   lich:  {n:'Костен лич',     e:'🧟', t:5, a:5, h:5, dr:{s:'skel',c:3}},
-  kraken:{n:'Кракен',         e:'🦑', t:5, a:10,h:10},
+  kraken:{n:'Кракен',         e:'🦑', t:5, a:10,h:10, beast:true},
   phoenix:{n:'Слънчев феникс',e:'🔥', t:5, a:6, h:6, shield:true, bc:{all:false,a:3,h:3}},
   // Призовани (не се продават в магазина)
-  hatch: {n:'Пиленце',        e:'🐣', t:1, a:1, h:1, tok:true},
+  hatch: {n:'Пиленце',        e:'🐣', t:1, a:1, h:1, tok:true, beast:true},
   sprout:{n:'Кълн',           e:'🌱', t:1, a:1, h:1, tok:true},
   drone: {n:'Трутен',         e:'🐝', t:1, a:2, h:2, tok:true},
-  toadlet:{n:'Голяма попова лъжичка',e:'🐟', t:1, a:4, h:4, tok:true},
+  toadlet:{n:'Голяма попова лъжичка',e:'🐟', t:1, a:4, h:4, tok:true, beast:true},
   skel:  {n:'Скелет',         e:'💀', t:1, a:3, h:3, tok:true},
 };
 const POOL = Object.keys(T).filter(k => !T[k].tok);
@@ -251,14 +256,17 @@ let BOT_EDGE = 1, EDGE_FROM = 8;  // on Нормално bots get +BOT_EDGE gold
 function make(id){
   const t = T[id];
   return {id, uid:++uid, name:t.n, emo:t.e, tier:t.t, atk:t.a, hp:t.h,
-          taunt:!!t.taunt, shield:!!t.shield, dr:t.dr||null, bc:t.bc||null};
+          taunt:!!t.taunt, shield:!!t.shield, dr:t.dr||null, bc:t.bc||null,
+          beast:!!t.beast, cs:t.cs||null, ts:t.ts||null};
 }
 const clone = m => ({...m});
 function describe(m){
   const p = [];
   if (m.taunt) p.push('<b>Провокация</b>');
   if (m.shield) p.push('<b>Щит</b>');
-  if (m.bc) p.push(`<b>Боен вик:</b> дай на ${m.bc.all?'всички останали':'един приятел'} +${m.bc.a}/+${m.bc.h}`);
+  if (m.bc) p.push(`<b>Боен вик:</b> дай на ${m.bc.beast?'другите ти зверове':m.bc.all?'всички останали':'един приятел'} +${m.bc.a}/+${m.bc.h}`);
+  if (m.cs) p.push(`<b>В началото на битката:</b> другите ти зверове +${m.cs.a} атака`);
+  if (m.ts) p.push(`<b>В началото на хода:</b> другите ти зверове +${m.ts.a}/+${m.ts.h}`);
   if (m.dr) { const k=T[m.dr.s]; p.push(`<b>Последен дъх:</b> призови ${m.dr.c>1?m.dr.c+'× ':''}${k.a}/${k.h}`); }
   return p.join('. ');
 }
@@ -328,7 +336,7 @@ function buyInto(p, m){
   p.board.push(m);
   let msg = '';
   if (m.bc){
-    const others = p.board.filter(x => x !== m);
+    const others = p.board.filter(x => x !== m && (!m.bc.beast || x.beast));
     if (others.length){
       const times = p.hero === 'herald' ? 2 : 1;   // Глашатай: Бойният вик действа два пъти
       const hitN = new Set(), got = new Map();
@@ -337,7 +345,7 @@ function buyInto(p, m){
         targets.forEach(x => { x.atk += m.bc.a; x.hp += m.bc.h; hitN.add(x.name); got.set(x, (got.get(x) || 0) + 1); });
       }
       got.forEach((n, x) => addFx(p, x, `+${m.bc.a * n}/+${m.bc.h * n}`));
-      msg = `${m.name} подсилва ${m.bc.all ? 'цялата армия' : [...hitN].join(' и ')}${times > 1 ? ' два пъти (🎺 Глашатай)' : ''}!`;
+      msg = `${m.name} подсилва ${m.bc.beast ? 'всички зверове' : m.bc.all ? 'цялата армия' : [...hitN].join(' и ')}${times > 1 ? ' два пъти (🎺 Глашатай)' : ''}!`;
     }
   }
   // Three copies of the same minion merge into one golden minion
@@ -364,10 +372,46 @@ function makeGolden(three){
   g.atk = t.a * 2 + three.reduce((s,x) => s + x.atk - t.a, 0);
   g.hp  = t.h * 2 + three.reduce((s,x) => s + x.hp  - t.h, 0);
   if (g.dr) g.dr = {s:g.dr.s, c:Math.min(g.dr.c * 2, MAXB)};
-  if (g.bc) g.bc = {all:g.bc.all, a:g.bc.a * 2, h:g.bc.h * 2};
+  if (g.bc) g.bc = {...g.bc, a:g.bc.a * 2, h:g.bc.h * 2};
+  if (g.cs) g.cs = {a:g.cs.a * 2};
+  if (g.ts) g.ts = {a:g.ts.a * 2, h:g.ts.h * 2};
   return g;
 }
 const copiesOf = (board, id) => board.filter(x => x.id === id && !x.golden).length;
+// ---------- Зверове ----------
+const beastsIn = board => board.filter(x => x.beast).length;
+// В началото на хода (Горски елен): другите зверове получават трайно +A/+H. Връща съобщение или ''.
+function turnStart(p){
+  const got = new Map();
+  p.board.filter(m => m.ts).forEach(m => p.board.forEach(x => {
+    if (x === m || !x.beast) return;
+    x.atk += m.ts.a; x.hp += m.ts.h;
+    const g = got.get(x) || [0,0]; got.set(x, [g[0] + m.ts.a, g[1] + m.ts.h]);
+  }));
+  if (!got.size) return '';
+  got.forEach(([a,h], x) => addFx(p, x, `+${a}/+${h}`));
+  const src = [...new Set(p.board.filter(m => m.ts).map(m => m.emo + ' ' + m.name))].join(' и ');
+  return `${src}: ${p.human ? 'твоите' : 'моите'} ${got.size} ${got.size === 1 ? 'звяр расте' : 'звяра растат'}!`;
+}
+// В началото на битката (Лъв вожд): другите зверове получават +A атака
+function beastStart(arr, name){
+  const leaders = arr.filter(m => m.cs);
+  if (!leaders.length) return [];
+  let n = 0;
+  leaders.forEach(m => arr.forEach(x => { if (x !== m && x.beast){ x.atk += m.cs.a; n++; } }));
+  if (!n) return [];
+  const owner = name === 'Ти' ? 'твоите зверове' : name === 'Твоят призрак' ? 'зверовете на твоя призрак' : 'зверовете на ' + name;
+  return [`🦁 ${leaders.length > 1 ? leaders.length + '× ' : ''}Лъв вожд: ${owner} получават още атака!`];
+}
+// Колко точки струва синергията със зверовете (за оценката на ИИ)
+function beastBonus(m, board){
+  const others = board.filter(x => x !== m);
+  let s = 0;
+  if (m.cs) s += beastsIn(others) * m.cs.a * 1.5;
+  if (m.ts) s += beastsIn(others) * (m.ts.a + m.ts.h) * 1.5;
+  if (m.beast) others.forEach(x => { if (x.cs) s += x.cs.a * 1.5; if (x.ts) s += (x.ts.a + x.ts.h) * 1.5; });
+  return Math.round(s);
+}
 
 // ---------- ИИ ----------
 // „Мозъкът“ на ИИ: оценка колко добър е даден миньон в момента
@@ -376,7 +420,8 @@ function score(m, board, hero){
   if (m.taunt) s += 2;
   if (m.shield) s += m.atk;
   if (m.dr) s += m.dr.c * (T[m.dr.s].a + T[m.dr.s].h);
-  if (m.bc) s += (m.bc.all ? board.length : Math.min(1, board.length)) * (m.bc.a + m.bc.h) * (hero === 'herald' ? 2 : 1);
+  if (m.bc) s += (m.bc.beast ? beastsIn(board) : m.bc.all ? board.length : Math.min(1, board.length)) * (m.bc.a + m.bc.h) * (hero === 'herald' ? 2 : 1);
+  s += beastBonus(m, board);
   const c = copiesOf(board, m.id);
   if (c === 2) s += 8; else if (c === 1) s += 2;   // close to a golden triple
   return s;
@@ -387,8 +432,10 @@ function aiTurn(p){
   const sk = p.sk || {};
   // Ловецът на тройки цени двойките още повече
   const sc = m => { const c = copiesOf(p.board, m.id); return score(m, p.board, p.hero) + (sk.triples ? (c === 2 ? 10 : c === 1 ? 4 : 0) : 0); };
-  const weakestOf = () => [...p.board].sort((x,y) => score(x,[],p.hero) - score(y,[],p.hero))[0];
+  const keep = x => score(x,[],p.hero) + beastBonus(x, p.board);
+  const weakestOf = () => [...p.board].sort((x,y) => keep(x) - keep(y))[0];
   if (p.luckNow) say(`🍀 Късметлия: загубих миналия рунд, затова получавам +${p.luckNow} злато.`);
+  if (p.turnMsg) say(p.turnMsg);
   say(`💭 Имам ${p.gold} злато.`);
   let shop = roll(p.tier, p);
   say(`👀 Магазинът предлага: ${shop.map(m=>m.emo+' '+m.name).join(', ')}.`);
@@ -452,7 +499,7 @@ function aiTurn(p){
     const best = shop[0], sb = sc(best);
     if (p.board.length >= MAXB){
       const weakest = weakestOf(), margin = sk.trim ? 0 : 2;
-      if (sb > score(weakest,[],p.hero) + margin){
+      if (sb > keep(weakest) + margin){
         p.board.splice(p.board.indexOf(weakest),1); p.gold++;
         say(sk.trim ? `♻️ Сменям слабия ${weakest.emo} ${weakest.name} с нещо по-силно.` : `💰 Армията е пълна. Продавам слабия ${weakest.name}, за да направя място.`);
       } else if (sk.roll && canRoll()){
@@ -465,6 +512,7 @@ function aiTurn(p){
     const res = buyInto(p, best);
     say(blunder ? `🙃 Харесва ми как изглежда ${best.emo} ${best.name}. Купувам го (не е най-добрият избор…).`
                 : `🛒 Купувам ${best.emo} ${best.name}: най-висока оценка (${sb} точки).`);
+    if (!blunder) beastThought(best, p, say);
     if (res.includes('✨')) say('✨ Събрах три еднакви – получавам ЗЛАТЕН миньон!');
     botDiscover(p, say);
   }
@@ -484,6 +532,12 @@ function aiTurn(p){
     p.board.sort((x,y) => (y.taunt?1:0) - (x.taunt?1:0));
   }
   p.thoughts = th;
+}
+// Обяснява покупка заради зверовете
+function beastThought(m, p, say){
+  const n = beastsIn(p.board.filter(x => x !== m));
+  if ((m.cs || m.ts || (m.bc && m.bc.beast)) && n >= 2) say(`🐾 ${m.name} подсилва зверовете, а аз имам още ${n}.`);
+  else if (m.beast && p.board.some(x => x !== m && (x.cs || x.ts))) say(`🐾 ${m.name} е звяр – моите водачи ще го подсилват.`);
 }
 function botDiscover(p, say){
   while (p.pendingDiscover > 0){
@@ -512,7 +566,12 @@ function simulate(A, B, nameA, nameB, heroA, heroB){
   const snap = (msg, extra={}) => frames.push({a:s[0].map(clone), b:s[1].map(clone), msg, ...extra});
   const names = [nameA, nameB];
   const fx = {};
-  const heroMsgs = [...heroStart(s[0], heroA, nameA, fx), ...heroStart(s[1], heroB, nameB, fx)];
+  const before = new Map([...s[0], ...s[1]].map(m => [m, {a:m.atk, sh:m.shield}]));
+  const heroMsgs = [...heroStart(s[0], heroA, nameA), ...beastStart(s[0], nameA), ...heroStart(s[1], heroB, nameB), ...beastStart(s[1], nameB)];
+  before.forEach((b, m) => {
+    const t = (!b.sh && m.shield ? '🛡️' : '') + (m.atk > b.a ? `+${m.atk - b.a} ⚔️` : '');
+    if (t) fx[m.uid] = t;
+  });
   if (heroMsgs.length) snap(heroMsgs.join(' '), {fx});
   let side = s[0].length > s[1].length ? 0 : s[1].length > s[0].length ? 1 : rnd(2);
   snap(s[0].length && s[1].length ? `${names[side]} ${side===0?'атакуваш':'атакува'} пръв!` : 'Пригответе се…');
@@ -591,11 +650,13 @@ function startRound(){
     p.gold = Math.min(G.round + 2, 10);
     p.luckNow = p.luck || 0; p.gold += p.luckNow; p.luck = 0;   // Късметлия
     p.freeUsed = false; p.powerUsed = false;
+    p.turnMsg = turnStart(p);
   });
   G.shop = roll(human().tier, human());
   G.phase = 'shop';
   render();
   if (human().luckNow) toast(`🍀 Късметлия: +${human().luckNow} злато за утеха!`);
+  else if (human().turnMsg) toast(human().turnMsg);
 }
 
 function endTurn(){
@@ -670,13 +731,17 @@ function getHint(){
     return {text:'💰 Търговец: магазинът е слаб, а първото обновяване днес е безплатно. Обнови!', act:'refresh'};
   if (best && p.gold >= BUY){
     if (p.board.length >= MAXB){
-      const weakest = [...p.board].sort((x,y) => score(x,[]) - score(y,[]))[0];
-      if (sc(best) > score(weakest,[]) + 2)
+      const keep = x => score(x,[],p.hero) + beastBonus(x, p.board);
+      const weakest = [...p.board].sort((x,y) => keep(x) - keep(y))[0];
+      if (sc(best) > keep(weakest) + 2)
         return {text:`Армията е пълна. Продай ${weakest.emo} ${weakest.name} (най-слабият ти миньон), после купи ${best.emo} ${best.name}.`, sell:p.board.indexOf(weakest)};
     } else {
       if (canUp && (p.gold - p.upCost >= BUY || p.upCost <= 2))
         return {text:`Първо подобри магазина за ${p.upCost} злато. Ще ти остане и за миньон, а ще започнат да излизат по-силни карти.`, act:'upgrade'};
+      const nb = beastsIn(p.board);
       const why = copiesOf(p.board, best.id) === 2 ? 'ще събереш три еднакви и ще получиш ЗЛАТЕН миньон! ✨'
+                : (best.cs || best.ts || (best.bc && best.bc.beast)) && nb >= 2 ? `подсилва зверовете, а ти имаш ${nb}! 🐾`
+                : best.beast && beastBonus(best, p.board) > 0 ? 'звяр е, а твоите водачи подсилват зверовете! 🐾'
                 : `има най-висока оценка: ${sc(best)} точки (атака + живот + бонус за умения).`;
       return {text:`Купи ${best.emo} ${best.name} – ${why}`, idx:bestI};
     }
@@ -846,7 +911,7 @@ function cardHTML(m, o={}){
     <div class="tier">${m.golden ? '✨ ' : ''}${'★'.repeat(m.tier)}</div>
     ${o.price ? `<div class="price">${o.price}💰</div>` : ''}
     ${o.copies ? `<div class="copies" title="Събери 3 еднакви за ЗЛАТЕН миньон">имаш ${o.copies}/3</div>` : ''}
-    <div class="emo">${m.emo}</div><div class="nm">${m.name}</div><div class="tx">${describe(m)}</div>
+    <div class="emo">${m.emo}</div><div class="nm">${m.name}</div><div class="tx">${describe(m)}</div>${m.beast ? '<div class="tribe">🐾 Звяр</div>' : ''}
     <div class="stat a">${m.atk}</div><div class="stat h ${hurt?'dmg':''}">${hp}</div>${hit}${o.fx ? `<div class="buffpop">${o.fx}</div>` : ''}</div>`;
 }
 const gems = (n, max) => Array.from({length:max}, (_,k) => `<span class="gem ${k<n?'':'off'}"></span>`).join('');
