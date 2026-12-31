@@ -7,6 +7,7 @@ It's made for the user's dad, who plays when he's bored of Battlegrounds. He fin
 ## What's in the game
 - **Players:** you and 3 bots, 30 health each, last one standing wins.
 - **Gold:** 3 in round 1, then +1 per round, up to 10. Minions cost 3, Refresh costs 1, selling gives 1.
+- **❄️ Freeze (Замрази):** a free toggle button next to Refresh. A frozen shop (`G.frozen`) is kept for the next round, then unfreezes. Refresh unfreezes; upgrading keeps the frozen cards. Frozen cards look icy blue with a ❄️ (`.card.frozen`, `#shopRow.frozen`, `button.ice`). Shared rule `freezeWorthy(p, shop)`: freeze if a shop minion completes a triple, or scores 4+ above your best minion. The 💡 hint suggests it when you cannot buy (`act:'freeze'`). Bots with Опит ●●○ or ●●● freeze with the same rule (`p.frozen` holds their shop; their next `aiTurn` starts from it, thought lines start with ❄️).
 - **Shop tiers 1–5:** shop size is 3/4/4/5/5 by tier. Upgrade costs 5/7/8/9 and drops by 1 each round.
 - **Minions:** 27, plus 5 summoned tokens (`T` table). Keywords: Провокация (Taunt), Щит (Shield), Боен вик (Battlecry), Последен дъх (Deathrattle). Max 7 on the board. You can reorder with ◀ ▶; the leftmost attacks first.
 - **🐾 Beasts (Зверове), the first minion type:** `beast:true` in `T` (13 minions incl. the Пиленце and Голяма попова лъжичка tokens). Cards show a light "🐾 Звяр" pill at the bottom (`.tribe`). Three synergy minions, each with a different trigger:
@@ -44,15 +45,17 @@ It's made for the user's dad, who plays when he's bored of Battlegrounds. He fin
   - Normal: bots make no mistakes and get +1 gold per round from round 8 (`BOT_EDGE=1`, `EDGE_FROM=8`; it was 5 before heroes).
 - **"Как мисли ИИ?":** an explainer in the left panel contrasting rule-based bots with learning AI.
 
-## Balance (bot pool of 7, random hero, simulated player, after Beasts)
+## Balance (bot pool of 7, random hero, simulated player, after Beasts + Freeze)
 The user chose a **harder game**: no extra help for the player ("dont gold cheat for the human player - I would rather the game be harder"). So the smart bots made Normal harder on purpose.
 
 | Setting | 1st | 2nd | 3rd | 4th |
 |---|---|---|---|---|
-| Easy, follows hints (120 games) | 75 | 44 | 1 | 0 |
-| Easy, weak player (80) | 0 | 17 | 48 | 15 |
-| Normal, follows hints (80) | 15 | 41 | 18 | 6 |
-| Normal, weak player (40) | 0 | 0 | 14 | 26 |
+| Easy, follows hints (80 games) | 45 | 33 | 2 | 0 |
+| Easy, weak player (60) | 0 | 14 | 33 | 13 |
+| Normal, follows hints (100) | 18 | 39 | 33 | 10 |
+| Normal, weak player (40) | 0 | 0 | 16 | 24 |
+
+Those are after Freeze. Beasts only, before Freeze: Easy hints 75/44/1/0 (120), Easy weak 0/17/48/15 (80), Normal hints 15/41/18/6 (80), Normal weak 0/0/14/26 (40).
 
 Before Beasts: Easy hints 23/16/1/0 (40), Easy weak 0/10/25/5 (40), Normal hints 14/33/25/8 (80), Normal weak 0/2/19/19 (40).
 

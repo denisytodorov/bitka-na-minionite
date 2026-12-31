@@ -116,6 +116,11 @@ button.gold{background:var(--gold);color:#2a1a00}
 .herochip{background:#f6c3432a;border:1px solid var(--gold);border-radius:10px;padding:2px 10px;cursor:help}
 .herol{font-size:11.5px;color:#ffe9a8;margin-top:3px}
 button.heropw{background:#a8631a}
+button.ice{background:#2f7fb8}
+button.ice.on{background:#9fdcff;color:#06324f}
+.card.frozen{border-color:#9fdcff;background:linear-gradient(#5a86b8,#2f4d7a);box-shadow:0 0 14px #9fdcff99}
+.card.frozen::after{content:'❄️';position:absolute;bottom:22px;right:4px;font-size:16px}
+#shopRow.frozen{background:#1d3550}
 </style>
 </head>
 <body>
@@ -136,7 +141,7 @@ button.heropw{background:#a8631a}
       <li><b>Герой:</b> преди първия рунд избираш 1 от 3 героя. Всеки има малка специална сила за цялата игра.</li>
       <li><b>Фаза „Магазин“:</b> всеки рунд получаваш <span class="gem"></span> злато (3 в началото, +1 всеки рунд, до 10).
         Кликни върху миньон в магазина, за да го купиш за <b>3 злато</b>.</li>
-      <li><b>Обнови</b> (1 злато) показва нови миньони. <b>Подобри</b> прави така, че да се появяват по-силни миньони (поевтинява всеки рунд).</li>
+      <li><b>Обнови</b> (1 злато) показва нови миньони. <b>❄️ Замрази</b> (безплатно) пази същите миньони за следващия рунд. <b>Подобри</b> прави така, че да се появяват по-силни миньони (поевтинява всеки рунд).</li>
       <li><b>Фаза „Битка“:</b> миньоните атакуват сами. Загубилият поема щети.</li>
       <li>Умения: <b>Провокация</b> (сива форма на щит: трябва да бъде атакуван пръв), <b>Щит</b> (сияние: спира първия удар),
         <b>Боен вик</b> (действа при покупка), <b>Последен дъх</b> (действа, когато миньонът умре).</li>
@@ -413,6 +418,17 @@ function beastBonus(m, board){
   return Math.round(s);
 }
 
+// ---------- Замразяване ----------
+// Миньон, заради който си струва да замразиш магазина: допълва тройка или е по-силен от всичко в армията
+function freezeWorthy(p, shop){
+  const sc = m => score(m, p.board, p.hero);
+  const triple = shop.find(m => copiesOf(p.board, m.id) === 2);
+  if (triple) return {m: triple, why: 'triple'};
+  if (!p.board.length) return null;
+  const top = Math.max(...p.board.map(x => score(x, [], p.hero) + beastBonus(x, p.board)));
+  const best = [...shop].sort((x,y) => sc(y) - sc(x))[0];
+  return best && sc(best) > top + 3 ? {m: best, why: 'strong'} : null;
+}
 // ---------- ИИ ----------
 // „Мозъкът“ на ИИ: оценка колко добър е даден миньон в момента
 function score(m, board, hero){
@@ -437,8 +453,9 @@ function aiTurn(p){
   if (p.luckNow) say(`🍀 Късметлия: загубих миналия рунд, затова получавам +${p.luckNow} злато.`);
   if (p.turnMsg) say(p.turnMsg);
   say(`💭 Имам ${p.gold} злато.`);
-  let shop = roll(p.tier, p);
-  say(`👀 Магазинът предлага: ${shop.map(m=>m.emo+' '+m.name).join(', ')}.`);
+  let shop = p.frozen || roll(p.tier, p);
+  say(`${p.frozen ? '❄️ Замразеният ми магазин' : '👀 Магазинът'} предлага: ${shop.map(m=>m.emo+' '+m.name).join(', ')}.`);
+  const wasFrozen = !!p.frozen; p.frozen = null;
 
   if (DIFF === 1 && BOT_EDGE && G.round >= EDGE_FROM){ p.gold += BOT_EDGE; say(`😈 „Нормално“: получавам +${BOT_EDGE} бонус злато (общо ${p.gold}).`); }
   let doUp = false;
@@ -461,7 +478,7 @@ function aiTurn(p){
   if (doUp){
     p.gold -= p.upCost; p.tier++; p.upCost = upPrice(p, p.tier);
     say(`⬆️ Подобрявам до ниво ${p.tier}. Отсега нататък – по-силни миньони.`);
-    shop = roll(p.tier, p);
+    if (!wasFrozen) shop = roll(p.tier, p);
   }
 
   let guard = 0, rolls = 0;
@@ -521,6 +538,11 @@ function aiTurn(p){
     const h = heroOf(p), res = usePower(p);
     say(`${h.e} ${h.n}: давам ${h.cost} злато за силата на героя. ${res} (${powerTotalText(p)} досега)`);
     botDiscover(p, say);
+  }
+  // По-опитните ботове замразяват магазина, ако виждат нещо ценно, но нямат злато
+  if (p.skill >= 2 && shop.length){
+    const f = freezeWorthy(p, shop);
+    if (f){ p.frozen = shop; say(`❄️ Замразявам магазина: ${f.m.emo} ${f.m.name} ${f.why === 'triple' ? 'ще ми даде тройка' : 'е по-силен от армията ми'}. Ще го купя следващия рунд.`); }
   }
   if (sk.position){
     // Провокация отпред, после Последен дъх (умират рано и призовават), после най-силните атакуващи
@@ -633,7 +655,7 @@ function simulate(A, B, nameA, nameB, heroA, heroB){
 let BOT_POOL = null;
 function pickBots(){ return shuffle((BOT_POOL || BOTS).slice()).slice(0, 3).map(b => ({...b, sk: b.sk || {}})); }
 function newGame(){
-  G = {round:0, phase:'shop', shop:[], fights:[], results:[], fast:false, players:[
+  G = {round:0, phase:'shop', shop:[], frozen:false, fights:[], results:[], fast:false, players:[
     {name:'Ти', emo:'🧑', human:true},
     ...pickBots(),
   ].map(p => ({...p, hp:START_HP, maxHp:START_HP, tier:1, upCost:UPCOST[1], gold:0, board:[], pendingDiscover:0, alive:true, thoughts:['💤 Чакам първия рунд…'], place:0, hero:null}))};
@@ -652,7 +674,9 @@ function startRound(){
     p.freeUsed = false; p.powerUsed = false;
     p.turnMsg = turnStart(p);
   });
-  G.shop = roll(human().tier, human());
+  if (!(G.frozen && G.shop.length)) G.shop = roll(human().tier, human());
+  else toast('❄️ Замразеният магазин те чака!');
+  G.frozen = false;
   G.phase = 'shop';
   render();
   if (human().luckNow) toast(`🍀 Късметлия: +${human().luckNow} злато за утеха!`);
@@ -751,6 +775,8 @@ function getHint(){
     const h = heroOf(p);
     return {text:`Използвай силата на героя ${h.e} ${h.n} за ${h.cost} злато: ${p.hero === 'smith' ? 'случаен миньон получава +1/+1' : 'ново Пиленце в армията'}.`, act:'power'};
   }
+  const fz = !G.frozen && freezeWorthy(p, G.shop);
+  if (fz) return {text:`Замрази магазина ❄️: ${fz.m.emo} ${fz.m.name} ${fz.why === 'triple' ? 'ще ти даде ЗЛАТЕН миньон' : 'е по-силен от армията ти'}. Ще остане за следващия рунд, когато имаш злато.`, act:'freeze'};
   if (p.gold >= BUY + refreshCost(p) && p.board.length < MAXB) return {text:`Нищо добро в магазина. Обнови го${refreshCost(p) ? ' за 1 злато' : ' (безплатно)'}.`, act:'refresh'};
   return {text:'Нищо повече не си струва. Натисни „⚔️ Край на хода и битка“!', act:'end'};
 }
@@ -797,7 +823,8 @@ function act(a, i, j){
   if (a === 'move' && i !== j){ const [m] = p.board.splice(i, 1); p.board.splice(Math.min(j, p.board.length), 0, m); }
   if (a === 'left' && i > 0){ [p.board[i-1], p.board[i]] = [p.board[i], p.board[i-1]]; }
   if (a === 'right' && i < p.board.length-1){ [p.board[i+1], p.board[i]] = [p.board[i], p.board[i+1]]; }
-  if (a === 'refresh'){ if (p.gold < refreshCost(p)) return toast('Нямаш достатъчно злато.'); G.shop = useRefresh(p); }
+  if (a === 'refresh'){ if (p.gold < refreshCost(p)) return toast('Нямаш достатъчно злато.'); G.shop = useRefresh(p); G.frozen = false; }
+  if (a === 'freeze'){ G.frozen = !G.frozen; toast(G.frozen ? '❄️ Магазинът е замразен: същите миньони ще те чакат следващия рунд.' : 'Магазинът вече не е замразен.'); }
   if (a === 'power'){
     if (!powerReady(p)) return;
     const h = heroOf(p);
@@ -808,8 +835,8 @@ function act(a, i, j){
     if (p.tier >= MAXT) return;
     if (p.gold < p.upCost) return toast(`Подобряването струва ${p.upCost} злато.`);
     p.gold -= p.upCost; p.tier++; p.upCost = upPrice(p, p.tier);
-    G.shop = roll(p.tier, p);
-    toast(`⬆️ Магазинът е подобрен до ниво ${p.tier}!`);
+    if (!G.frozen) G.shop = roll(p.tier, p);
+    toast(`⬆️ Магазинът е подобрен до ниво ${p.tier}!` + (G.frozen ? ' Замразените миньони остават.' : ''));
   }
   if (a === 'end'){
     if (!p.board.length && !confirm('Нямаш миньони. Ще се биеш ли въпреки това?')) return;
@@ -900,7 +927,7 @@ window.addEventListener('resize', () => { if (G) fitRows(); });
 // ---------- Изобразяване ----------
 function cardHTML(m, o={}){
   if (!o.fx && o.fxMap) o = {...o, fx: o.fxMap[m.uid]};
-  const cls = ['card', m.taunt?'taunt':'', m.shield?'shield':'', m.golden?'golden':'', o.hinted?'hinted':'',
+  const cls = ['card', m.taunt?'taunt':'', m.shield?'shield':'', m.golden?'golden':'', o.hinted?'hinted':'', o.frozen?'frozen':'',
                o.atk===m.uid?'atk':'', o.tgt===m.uid?'tgt':'', m.hp<=0?'dying':'', o.fx?'buffed':'', o.fx && /\+\d/.test(o.fx) ? 'bfa' : '', o.fx && o.fx.includes('/') ? 'bfh' : ''].join(' ');
   const h = o.hits && o.hits[m.uid];
   const hit = (h ? `<div class="hit">${h}</div>` : '') + (o.hits && o.tgt === m.uid ? '<div class="boom">💥</div>' : '');
@@ -976,7 +1003,7 @@ function renderMain(){
     const h = heroOf(p), rc = refreshCost(p), fx = p.fx || {}; p.fx = null;   // fx: one-time glow + pop on buffed minions
     m.innerHTML = `
       <div class="label">🏪 Магазин: ниво ${p.tier}. Кликни или плъзни миньон в армията си, за да го купиш (3 злато)</div>
-      <div class="row" id="shopRow">${G.shop.length ? G.shop.map((c,i)=>cardHTML(c,{price:BUY, copies:copiesOf(p.board,c.id),
+      <div class="row ${G.frozen ? 'frozen' : ''}" id="shopRow">${G.shop.length ? G.shop.map((c,i)=>cardHTML(c,{price:BUY, copies:copiesOf(p.board,c.id), frozen:G.frozen,
           hinted: hn && hn.idx === i, attrs:`data-act="buy" data-i="${i}"`})).join('') : '<div class="empty">Всичко е разпродадено. Обнови за още.</div>'}</div>
       ${hn ? `<div class="hintbox">💡 <b>ИИ съветник:</b> ${hn.text}</div>` : ''}
       <div class="pbar">
@@ -987,6 +1014,7 @@ function renderMain(){
       <div class="btns" style="margin-top:8px">
         <button class="gold ${hn&&hn.act==='upgrade'?'pulse':''}" data-act="upgrade" ${p.tier>=MAXT||p.gold<p.upCost?'disabled':''}>⬆️ Подобри магазина ${p.tier>=MAXT?'(макс.)':`(${p.upCost} злато)`}</button>
         <button class="${hn&&hn.act==='refresh'?'pulse':''}" data-act="refresh" ${p.gold<rc?'disabled':''}>🔄 Обнови (${rc ? '1 злато' : 'безплатно'})</button>
+        <button class="ice ${G.frozen?'on':''} ${hn&&hn.act==='freeze'?'pulse':''}" data-act="freeze" title="Запази същите миньони в магазина за следващия рунд (безплатно)" ${G.shop.length?'':'disabled'}>❄️ ${G.frozen ? 'Замразено ✓' : 'Замрази'}</button>
         ${h && h.cost ? `<button class="heropw ${hn&&hn.act==='power'?'pulse':''}" data-act="power" title="${h.d}" ${powerReady(p)?'':'disabled'}>${h.e} ${h.btn} (${h.cost} злато)${p.powerUsed?' ✓':''}${p.powerTotal ? `<span class="ptot">${powerTotalText(p)}</span>` : ''}</button>` : ''}
         <button style="background:#1f8a5b" data-act="hint">💡 Съвет</button>
         <button class="go ${hn&&hn.act==='end'?'pulse':''}" data-act="end">⚔️ Край на хода и битка</button>
