@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Битка на миньоните</title>
+<style>
+:root{--bg:#1d1630;--panel:#2a2142;--panel2:#352a55;--gold:#f6c343;--text:#f3eefc;--muted:#b4a8d3;--red:#e5484d;--green:#3ecf8e}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 50% 0,#3a2a63,#140f22 70%) fixed;color:var(--text);font-family:system-ui,"Segoe UI",sans-serif;min-height:100vh}
+header{display:flex;gap:18px;align-items:center;justify-content:space-between;padding:10px 18px;background:#0008;flex-wrap:wrap}
+h1{margin:0;font-size:22px;letter-spacing:1px}
+.stats{display:flex;gap:18px;font-weight:700;flex-wrap:wrap;align-items:center;font-size:16px}
+.gem{display:inline-block;width:14px;height:18px;margin-right:2px;background:#5aa9ff;clip-path:polygon(50% 0,100% 35%,50% 100%,0 35%);vertical-align:-3px}
+.gem.off{background:#5aa9ff33}
+.layout{display:grid;grid-template-columns:300px 1fr;gap:14px;padding:14px;max-width:1400px;margin:auto}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--panel);border-radius:14px;padding:12px;box-shadow:0 4px 18px #0006}
+.panel h2{margin:2px 0 10px;font-size:15px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+.opp{background:var(--panel2);border-radius:10px;padding:10px;margin-bottom:10px;border:2px solid transparent}
+.opp.dead{opacity:.4}
+.opp.facing{border-color:var(--gold)}
+.opp .top{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.opp .style{font-size:12px;color:var(--gold)}
+.opp .rule{font-size:11.5px;color:var(--muted);margin-top:2px}
+.hpbar{height:8px;background:#0006;border-radius:4px;overflow:hidden;margin:6px 0}
+.hpbar>div{height:100%;background:var(--green);transition:width .5s}
+.mini{font-size:18px;min-height:22px}
+.thoughts{font-size:12px;color:#d8cff0;max-height:140px;overflow:auto;background:#0003;border-radius:8px;padding:4px 8px;margin-top:6px}
+.thoughts div{margin:3px 0}
+.howai{font-size:12.5px;color:var(--muted);line-height:1.45}
+.label{font-size:13px;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin:12px 0 8px}
+.row{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;min-height:186px;align-items:flex-start;padding:14px 10px 20px;background:#0003;border-radius:12px}
+.empty{color:var(--muted);align-self:center;font-style:italic}
+.slot{display:flex;flex-direction:column;align-items:center;gap:12px}
+.card{position:relative;width:118px;height:168px;border-radius:12px;background:linear-gradient(#5b4a8a,#3b2f60);border:3px solid #8d7bc4;padding:6px 5px;text-align:center;cursor:pointer;transition:transform .2s,box-shadow .2s,opacity .3s;user-select:none}
+.card:hover{transform:translateY(-4px)}
+.card.taunt{border-color:#c9c9c9;border-width:5px;border-radius:12px 12px 44px 44px}
+.card.shield{box-shadow:0 0 0 3px #ffe58a,0 0 18px #ffe58a}
+.card.golden{background:linear-gradient(#c99a2e,#6e4b10);border-color:#ffd54a}
+.card .copies{position:absolute;top:-10px;left:-10px;background:var(--green);color:#062;border-radius:12px;padding:2px 7px;font-weight:800;font-size:12px}
+.card.hinted{outline:4px solid var(--green);outline-offset:3px;animation:pulseg 1s infinite}
+@keyframes pulseg{50%{outline-color:#3ecf8e55}}
+button.pulse{outline:3px solid var(--green);outline-offset:2px;animation:pulseg 1s infinite}
+.hintbox{background:#3ecf8e1f;border:1px solid var(--green);border-radius:10px;padding:8px 12px;margin:10px 0 0;font-size:15px}
+.stat .old,.stat .new{position:absolute}
+.stat .old{animation:fadeout .01s var(--impact,0s) forwards}
+.stat .new{opacity:0;animation:fadein .01s var(--impact,0s) forwards}
+@keyframes fadeout{to{opacity:0}}
+@keyframes fadein{to{opacity:1}}
+.stat.h.dmg{animation:statp .45s var(--impact,0s)}
+@keyframes statp{40%{transform:scale(1.55);background:#ff1a1a}}
+.card .emo{font-size:40px;line-height:46px}
+.card .nm{font-size:12px;font-weight:700;line-height:1.15}
+.card .tx{font-size:9.5px;color:#e4defa;line-height:1.2;margin-top:2px}
+.card .tier{position:absolute;top:3px;left:6px;font-size:10px;color:var(--gold)}
+.card .price{position:absolute;top:-10px;right:-10px;background:var(--gold);color:#2a1a00;border-radius:12px;padding:2px 7px;font-weight:800;font-size:12px}
+.stat{position:absolute;bottom:-10px;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;border:2px solid #000a}
+.stat.a{left:-10px;background:#f0b429;color:#2a1a00}
+.stat.h{right:-10px;background:var(--red);color:#fff}
+.card.atk{transform:translateY(-12px) scale(1.08);box-shadow:0 0 24px var(--gold);z-index:2}
+.card.tgt{box-shadow:0 0 24px var(--red)}
+.card.dying{animation:die .5s calc(var(--impact,0s) + .15s) both}
+@keyframes die{from{opacity:1;filter:none}to{opacity:.25;filter:grayscale(1)}}
+.hit{position:absolute;top:30px;left:50%;transform:translateX(-50%);font-size:30px;font-weight:900;color:#fff;text-shadow:0 0 8px #e00,0 0 3px #000,0 0 3px #000;animation:pop .35s var(--impact,0s) both;z-index:3}
+@keyframes pop{0%{transform:translate(-50%,14px) scale(.3);opacity:0}70%{transform:translate(-50%,-4px) scale(1.3);opacity:1}100%{transform:translate(-50%,0) scale(1);opacity:1}}
+.boom{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;pointer-events:none;animation:boom .5s var(--impact,0s) both;z-index:2}
+@keyframes boom{0%{opacity:0;transform:scale(.3)}30%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:scale(1.6)}}
+.ctrl{display:flex;gap:4px}
+.ctrl button{padding:3px 8px;font-size:12px}
+button{background:#6c55b8;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
+button:hover:not(:disabled){filter:brightness(1.15)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.go{background:#d9480f}
+button.gold{background:var(--gold);color:#2a1a00}
+.btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+.battlemsg{text-align:center;font-size:18px;font-weight:700;min-height:28px;margin:10px 0}
+.vs{display:flex;justify-content:center;align-items:center;gap:10px;font-weight:700}
+.results{font-size:16px;line-height:1.8;background:#0003;border-radius:12px;padding:12px 16px}
+.big{font-size:40px;text-align:center;margin:20px 0 6px}
+.center{text-align:center}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#000c;padding:10px 18px;border-radius:10px;opacity:0;transition:opacity .3s;pointer-events:none;font-weight:600}
+#toast.show{opacity:1}
+.modal{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal .box{background:var(--panel);border-radius:16px;max-width:580px;padding:22px 26px;line-height:1.5;max-height:90vh;overflow:auto}
+.modal h2{margin-top:0}
+.modal li{margin:4px 0}
+.hero{width:190px;min-height:210px;border-radius:14px;background:linear-gradient(#6a4fa8,#3b2f60);border:3px solid var(--gold);padding:12px 10px;text-align:center;cursor:pointer;transition:transform .2s,box-shadow .2s}
+.hero:hover{transform:translateY(-6px);box-shadow:0 0 22px #f6c34388}
+.hero .hemo{font-size:54px;line-height:64px}
+.hero .hnm{font-size:18px;font-weight:800;margin:2px 0}
+.hero .htag{font-size:11.5px;color:var(--gold);margin-bottom:6px}
+.hero .htx{font-size:13.5px;line-height:1.35;color:#ece6ff}
+.herochip{background:#f6c3432a;border:1px solid var(--gold);border-radius:10px;padding:2px 10px;cursor:help}
+.herol{font-size:11.5px;color:#ffe9a8;margin-top:3px}
+button.heropw{background:#a8631a}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚔️ Битка на миньоните</h1>
+  <div class="stats" id="stats"></div>
+</header>
+<div class="layout">
+  <aside class="panel" id="side"></aside>
+  <main class="panel" id="main"></main>
+</div>
+<div id="toast"></div>
+<div class="modal" id="intro">
+  <div class="box">
+    <h2>⚔️ Добре дошъл в „Битка на миньоните“</h2>
+    <p>Ти и <b>3 компютърни противника</b> започвате с по <b>30 живот</b>. Печели последният оцелял.</p>
+    <ul>
+      <li><b>Герой:</b> преди първия рунд избираш 1 от 3 героя. Всеки има малка специална сила за цялата игра.</li>
+      <li><b>Фаза „Магазин“:</b> всеки рунд получаваш <span class="gem"></span> злато (3 в началото, +1 всеки рунд, до 10).
+        Кликни върху миньон в магазина, за да го купиш за <b>3 злато</b>.</li>
+      <li><b>Обнови</b> (1 злато) показва нови миньони. <b>Подобри</b> прави така, че да се появяват по-силни миньони (поевтинява всеки рунд).</li>
+      <li><b>Фаза „Битка“:</b> миньоните атакуват сами. Загубилият поема щети.</li>
+      <li>Умения: <b>Провокация</b> (сива форма на щит: трябва да бъде атакуван пръв), <b>Щит</b> (сияние: спира първия удар),
+        <b>Боен вик</b> (действа при покупка), <b>Последен дъх</b> (действа, когато миньонът умре).</li>
+    </ul>
+    <p>🤖 <b>Гледай левия панел:</b> всеки противник е малък изкуствен интелект (ИИ). Виждаш стратегията му и какво „мисли“ всеки рунд.</p>
+    <p class="center"><b>Избери трудност:</b></p>
+    <div class="btns"><button class="go" data-act="start" data-i="0">😊 Лесно</button><button data-act="start" data-i="1">😈 Нормално</button></div>
+    <p class="center" style="font-size:13px;color:var(--muted)">На „Лесно“ ботовете понякога правят грешки, а ти поемаш наполовина щети. На „Нормално“ ботовете играят без грешки и от 8-и рунд получават +1 бонус злато. Бутонът 💡 Съвет винаги подсказва какво е добре да купиш.</p>
+  </div>
+</div>
+
+<script>
+// ---------- Данни ----------
+const T = {
+  // Ниво 1
+  cat:   {n:'Улична котка',   e:'🐱', t:1, a:2, h:1},
+  crab:  {n:'Калов рак',      e:'🦀', t:1, a:1, h:3, taunt:true},
+  beetle:{n:'Светещ бръмбар', e:'🪲', t:1, a:1, h:1, shield:true},
+  nest:  {n:'Гнездо',         e:'🪺', t:1, a:1, h:2, dr:{s:'hatch',c:1}},
+  squire:{n:'Весел оръженосец',e:'📯', t:1, a:1, h:1, bc:{all:false,a:1,h:1}},
+  // Ниво 2
+  boar:  {n:'Железен глиган', e:'🐗', t:2, a:3, h:3},
+  golem: {n:'Тухлен голем',   e:'🧱', t:2, a:2, h:5, taunt:true},
+  pod:   {n:'Шушулка',        e:'🌰', t:2, a:2, h:2, dr:{s:'sprout',c:2}},
+  owl:   {n:'Сова бард',      e:'🦉', t:2, a:2, h:3, bc:{all:false,a:2,h:1}},
+  wolf:  {n:'Вълк копиеносец',e:'🐺', t:2, a:4, h:2},
+  // Ниво 3
+  bear:  {n:'Мечок рицар',    e:'🐻', t:3, a:4, h:5, taunt:true},
+  hawk:  {n:'Огнен ястреб',   e:'🦅', t:3, a:3, h:3, shield:true},
+  queen: {n:'Царица на роя',  e:'👑', t:3, a:3, h:3, dr:{s:'drone',c:2}},
+  smith: {n:'Трол ковач',     e:'🔨', t:3, a:2, h:3, bc:{all:true,a:1,h:1}},
+  gator: {n:'Алигатор',       e:'🐊', t:3, a:5, h:4},
+  // Ниво 4
+  titan: {n:'Каменен титан',  e:'🗿', t:4, a:4, h:8, taunt:true},
+  drake: {n:'Бурен дракон',   e:'🐉', t:4, a:6, h:5, shield:true},
+  chief: {n:'Военен вожд',    e:'🪖', t:4, a:3, h:4, bc:{all:true,a:2,h:2}},
+  toad:  {n:'Блатна жаба',    e:'🐸', t:4, a:4, h:4, dr:{s:'toadlet',c:1}},
+  mammoth:{n:'Мамут',         e:'🦣', t:4, a:7, h:7},
+  // Ниво 5
+  wyrm:  {n:'Древен змей',    e:'🐲', t:5, a:7, h:7, taunt:true, shield:true},
+  lich:  {n:'Костен лич',     e:'🧟', t:5, a:5, h:5, dr:{s:'skel',c:3}},
+  kraken:{n:'Кракен',         e:'🦑', t:5, a:10,h:10},
+  phoenix:{n:'Слънчев феникс',e:'🔥', t:5, a:6, h:6, shield:true, bc:{all:false,a:3,h:3}},
+  // Призовани (не се продават в магазина)
+  hatch: {n:'Пиленце',        e:'🐣', t:1, a:1, h:1, tok:true},
+  sprout:{n:'Кълн',           e:'🌱', t:1, a:1, h:1, tok:true},
+  drone: {n:'Трутен',         e:'🐝', t:1, a:2, h:2, tok:true},
+  toadlet:{n:'Голяма попова лъжичка',e:'🐟', t:1, a:4, h:4, tok:true},
+  skel:  {n:'Скелет',         e:'💀', t:1, a:3, h:3, tok:true},
+};
+const POOL = Object.keys(T).filter(k => !T[k].tok);
+const UPCOST = {1:5, 2:7, 3:8, 4:9};
+const MAXT = 5, SHOPSZ = [0,3,4,4,5,5], BUY = 3, MAXB = 7, START_HP = 30;
+
+// Герои: всеки играч избира 1 от 3 в началото. cost = бутон (злато, веднъж на рунд), иначе е пасивна сила.
+// why = мисълта на бота, когато го избере
+const HEROES = {
+  merchant: {n:'Търговец',    e:'💰', d:'Първото обновяване всеки рунд е безплатно.', why:'безплатното обновяване ще ми показва повече миньони.'},
+  architect:{n:'Архитект',    e:'🏰', d:'Подобряването на магазина струва 1 злато по-малко.', why:'обичам да подобрявам магазина бързо.'},
+  lucky:    {n:'Късметлия',   e:'🍀', d:'Когато загубиш битка, получаваш +2 злато в следващия рунд.', why:'дори да загубя, ще имам злато да се върна в играта.'},
+  guard:    {n:'Пазител',     e:'🛡️', d:'В началото на битката двата ти най-леви миньона без Щит получават Щит.', why:'безплатни Щитове всяка битка са сигурна сила.'},
+  general:  {n:'Пълководец',  e:'📣', d:'В началото на битката всичките ти миньони получават +1 атака.', why:'повече атака = повече победи. Просто!'},
+  herald:   {n:'Глашатай',    e:'🎺', d:'Бойните ти викове се задействат два пъти.', why:'Бойните викове ще подсилват двойно.'},
+  fort:     {n:'Крепост',     e:'❤️', d:'Започваш с 50 живот вместо 30.', why:'повече живот значи повече време да се подсиля.'},
+  collector:{n:'Колекционер', e:'🎯', d:'Магазинът винаги показва поне един миньон, който вече имаш.', why:'ще събирам тройки и ЗЛАТНИ миньони.'},
+  smith:    {n:'Ковач',       e:'🔨', d:'Бутон (1 злато, веднъж на рунд): случаен твой миньон получава +1/+1.', btn:'+1/+1', cost:1, why:'остатъчното злато всеки рунд ще прави армията по-силна.'},
+  hen:      {n:'Квачка',      e:'🐔', d:'Бутон (2 злато, веднъж на рунд): призови Пиленце 1/1.', btn:'Пиленце', cost:2, why:'ще пълня армията с пиленца – а три правят ЗЛАТНО!'},
+};
+// Кой бот кои герои харесва (първият е любим)
+const HERO_LIKES = [
+  null,
+  ['general','smith','guard','herald','hen','lucky','collector','merchant','fort','architect'],   // Ръждьо
+  ['architect','merchant','collector','herald','fort','lucky','guard','general','smith','hen'],   // Проф. Байт
+  ['collector','guard','fort','herald','merchant','general','architect','lucky','smith','hen'],   // Лейди Логика
+];
+
+// ---------- Помощни ----------
+const $ = s => document.querySelector(s);
+const rnd = n => Math.floor(Math.random()*n);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { for (let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
+const dmgWord = n => n === 1 ? 'щета' : 'щети';
+let uid = 0, G, DIFF = 0; // 0 = Лесно, 1 = Нормално
+let BOT_EDGE = 1, EDGE_FROM = 8;  // on Нормално bots get +BOT_EDGE gold per round from round EDGE_FROM
+
+function make(id){
+  const t = T[id];
+  return {id, uid:++uid, name:t.n, emo:t.e, tier:t.t, atk:t.a, hp:t.h,
+          taunt:!!t.taunt, shield:!!t.shield, dr:t.dr||null, bc:t.bc||null};
+}
+const clone = m => ({...m});
+function describe(m){
+  const p = [];
+  if (m.taunt) p.push('<b>Провокация</b>');
+  if (m.shield) p.push('<b>Щит</b>');
+  if (m.bc) p.push(`<b>Боен вик:</b> дай на ${m.bc.all?'всички останали':'един приятел'} +${m.bc.a}/+${m.bc.h}`);
+  if (m.dr) { const k=T[m.dr.s]; p.push(`<b>Последен дъх:</b> призови ${m.dr.c>1?m.dr.c+'× ':''}${k.a}/${k.h}`); }
+  return p.join('. ');
+}
+function roll(tier, p){
+  const ok = POOL.filter(k => T[k].t <= tier);
+  const shop = Array.from({length:SHOPSZ[tier]}, () => make(pick(ok)));
+  // Колекционер: поне един миньон, който вече имаш
+  if (p && p.hero === 'collector'){
+    const owned = [...new Set(p.board.filter(x => !x.golden && ok.includes(x.id)).map(x => x.id))];
+    if (owned.length && !shop.some(m => owned.includes(m.id))) shop[rnd(shop.length)] = make(pick(owned));
+  }
+  return shop;
+}
+// ---------- Герои: общи правила за играча и ботовете ----------
+const heroOf = p => HEROES[p.hero] || null;
+const upPrice = (p, t) => Math.max(0, (UPCOST[t] || 0) - (p.hero === 'architect' ? 1 : 0));
+const refreshCost = p => p.hero === 'merchant' && !p.freeUsed ? 0 : 1;
+function useRefresh(p){ p.gold -= refreshCost(p); p.freeUsed = true; return roll(p.tier, p); }
+function applyHero(p, id){
+  p.hero = id;
+  if (id === 'fort'){ p.hp = p.maxHp = 50; }
+  p.upCost = upPrice(p, p.tier);
+}
+// Бутонът на героя (Ковач / Квачка): може ли да се ползва сега?
+function powerReady(p){
+  const h = heroOf(p);
+  if (!h || !h.cost || p.powerUsed || p.gold < h.cost) return false;
+  return p.hero === 'smith' ? p.board.length > 0 : p.board.length < MAXB;
+}
+function usePower(p){
+  const h = heroOf(p);
+  p.gold -= h.cost; p.powerUsed = true;
+  if (p.hero === 'smith'){ const m = pick(p.board); m.atk++; m.hp++; return `${m.name} получава +1/+1!`; }
+  const res = buyInto(p, make('hatch'));
+  return 'Излюпва се 🐣 Пиленце!' + (res ? ' ' + res : '');
+}
+// Слаб магазин = нищо в него не е по-добро от най-слабия ми миньон
+function shopIsWeak(p, shop){
+  if (!shop.length) return true;
+  if (!p.board.length) return false;
+  const bestShop = Math.max(...shop.map(m => score(m, p.board, p.hero)));
+  return bestShop < Math.min(...p.board.map(x => score(x, [], p.hero)));
+}
+// Сили в началото на битката (Пазител, Пълководец). Връща съобщения.
+function heroStart(arr, hero, name){
+  const owner = name === 'Ти' ? 'твоите миньони' : name === 'Твоят призрак' ? 'миньоните на твоя призрак' : 'миньоните на ' + name;
+  if (!arr.length) return [];
+  if (hero === 'guard'){
+    const ms = arr.filter(x => !x.shield).slice(0, 2);
+    ms.forEach(m => m.shield = true);
+    if (ms.length) return [`🛡️ Пазител: ${ms.map(m => m.name).join(' и ')} ${ms.length > 1 ? 'получават' : 'получава'} Щит!`];
+  }
+  if (hero === 'general'){ arr.forEach(m => m.atk++); return [`📣 Пълководец: ${owner} получават +1 атака!`]; }
+  return [];
+}
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),1800); }
+const human = () => G.players[0];
+
+// Слага купен миньон в армията и изпълнява Бойния му вик
+function buyInto(p, m){
+  p.board.push(m);
+  let msg = '';
+  if (m.bc){
+    const others = p.board.filter(x => x !== m);
+    if (others.length){
+      const times = p.hero === 'herald' ? 2 : 1;   // Глашатай: Бойният вик действа два пъти
+      const hitN = new Set();
+      for (let k = 0; k < times; k++){
+        const targets = m.bc.all ? others : [pick(others)];
+        targets.forEach(x => { x.atk += m.bc.a; x.hp += m.bc.h; hitN.add(x.name); });
+      }
+      msg = `${m.name} подсилва ${m.bc.all ? 'цялата армия' : [...hitN].join(' и ')}${times > 1 ? ' два пъти (🎺 Глашатай)' : ''}!`;
+    }
+  }
+  // Three copies of the same minion merge into one golden minion
+  const same = p.board.filter(x => x.id === m.id && !x.golden).slice(0, 3);
+  if (same.length === 3){
+    const g = makeGolden(same);
+    const at = p.board.indexOf(same[0]);
+    p.board = p.board.filter(x => !same.includes(x));
+    p.board.splice(Math.min(at, p.board.length), 0, g);
+    msg += (msg ? ' ' : '') + `✨ Три еднакви! ${T[m.id].n} става ЗЛАТЕН!`;
+    p.pendingDiscover = (p.pendingDiscover || 0) + 1;   // reward: pick 1 of 3 from a higher tier
+  }
+  return msg;
+}
+// Triple reward: 3 different minions from one shop tier higher
+function discoverOptions(p){
+  const t = Math.min(p.tier + 1, MAXT);
+  return shuffle(POOL.filter(k => T[k].t === t)).slice(0, 3).map(make);
+}
+function makeGolden(three){
+  const t = T[three[0].id], g = make(three[0].id);
+  g.golden = true;
+  g.atk = t.a * 2 + three.reduce((s,x) => s + x.atk - t.a, 0);
+  g.hp  = t.h * 2 + three.reduce((s,x) => s + x.hp  - t.h, 0);
+  if (g.dr) g.dr = {s:g.dr.s, c:Math.min(g.dr.c * 2, MAXB)};
+  if (g.bc) g.bc = {all:g.bc.all, a:g.bc.a * 2, h:g.bc.h * 2};
+  return g;
+}
+const copiesOf = (board, id) => board.filter(x => x.id === id && !x.golden).length;
+
+// ---------- ИИ ----------
+// „Мозъкът“ на ИИ: оценка колко добър е даден миньон в момента
+function score(m, board, hero){
+  let s = m.atk + m.hp;
+  if (m.taunt) s += 2;
+  if (m.shield) s += m.atk;
+  if (m.dr) s += m.dr.c * (T[m.dr.s].a + T[m.dr.s].h);
+  if (m.bc) s += (m.bc.all ? board.length : Math.min(1, board.length)) * (m.bc.a + m.bc.h) * (hero === 'herald' ? 2 : 1);
+  const c = copiesOf(board, m.id);
+  if (c === 2) s += 8; else if (c === 1) s += 2;   // close to a golden triple
+  return s;
+}
+
+function aiTurn(p){
+  const th = []; const say = s => th.push(s);
+  const sc = m => score(m, p.board, p.hero);
+  if (p.luckNow) say(`🍀 Късметлия: загубих миналия рунд, затова получавам +${p.luckNow} злато.`);
+  say(`💭 Имам ${p.gold} злато.`);
+  let shop = roll(p.tier, p);
+  say(`👀 Магазинът предлага: ${shop.map(m=>m.emo+' '+m.name).join(', ')}.`);
+
+  if (DIFF === 1 && BOT_EDGE && G.round >= EDGE_FROM){ p.gold += BOT_EDGE; say(`😈 „Нормално“: получавам +${BOT_EDGE} бонус злато (общо ${p.gold}).`); }
+  let doUp = false;
+  if (p.tier < MAXT && p.upCost <= p.gold){
+    if (p.up === 2) doUp = true;                                                    // Строител
+    else if (p.up === 1) doUp = p.gold - p.upCost >= 3 || p.board.length >= 5 || p.upCost <= 1; // Балансиран
+    else doUp = p.gold - p.upCost >= 6 || p.board.length >= MAXB;                  // Агресивен
+  }
+  if (doUp){
+    p.gold -= p.upCost; p.tier++; p.upCost = upPrice(p, p.tier);
+    say(`⬆️ Подобрявам до ниво ${p.tier}. Отсега нататък – по-силни миньони.`);
+    shop = roll(p.tier, p);
+  } else if (p.tier < MAXT){
+    say(`🤔 Подобряването струва ${p.upCost}. Според стратегията ми не си струва сега.`);
+  }
+
+  let guard = 0;
+  while (p.gold >= BUY && guard++ < 20){
+    // Търговец: безплатно обновяване, ако магазинът е слаб
+    if (refreshCost(p) === 0 && shopIsWeak(p, shop)){
+      shop = useRefresh(p);
+      say('💰 Търговец: магазинът е слаб, ползвам безплатното обновяване.');
+      continue;
+    }
+    if (!shop.length){
+      if (p.gold >= BUY + 1){ shop = useRefresh(p); say('🔄 Магазинът е празен, обновявам (1 злато).'); continue; }
+      break;
+    }
+    shop.sort((x,y) => sc(y) - sc(x));
+    // On Easy the bots sometimes pick a random minion instead of the best one
+    const blunder = DIFF === 0 && shop.length > 1 && Math.random() < 0.5;
+    if (blunder) shop.unshift(shop.splice(1 + rnd(shop.length - 1), 1)[0]);
+    const best = shop[0], sb = sc(best);
+    if (p.board.length >= MAXB){
+      const weakest = [...p.board].sort((x,y) => score(x,[]) - score(y,[]))[0];
+      if (sb > score(weakest,[]) + 2){
+        p.board.splice(p.board.indexOf(weakest),1); p.gold++;
+        say(`💰 Армията е пълна. Продавам слабия ${weakest.name}, за да направя място.`);
+      } else { say('🛑 Армията е пълна и няма нищо по-добро. Пестя злато.'); break; }
+    }
+    shop.shift(); p.gold -= BUY;
+    const res = buyInto(p, best);
+    say(blunder ? `🙃 Харесва ми как изглежда ${best.emo} ${best.name}. Купувам го (не е най-добрият избор…).`
+                : `🛒 Купувам ${best.emo} ${best.name}: най-висока оценка (${sb} точки).`);
+    if (res.includes('✨')) say('✨ Събрах три еднакви – получавам ЗЛАТЕН миньон!');
+    botDiscover(p, say);
+  }
+  // Бутонът на героя с останалото злато
+  if (powerReady(p)){
+    const h = heroOf(p), res = usePower(p);
+    say(`${h.e} ${h.n}: давам ${h.cost} злато за силата на героя. ${res}`);
+    botDiscover(p, say);
+  }
+  // Миньоните с Провокация отиват отпред, за да пазят останалите
+  p.board.sort((x,y) => (y.taunt?1:0) - (x.taunt?1:0));
+  p.thoughts = th;
+}
+function botDiscover(p, say){
+  while (p.pendingDiscover > 0){
+    p.pendingDiscover--;
+    const sc = m => score(m, p.board, p.hero);
+    const opts = discoverOptions(p).sort((x,y) => sc(y) - sc(x));
+    const ch = opts[0];
+    say(`🎁 Награда за тройката: от ${opts.map(o=>o.emo+' '+o.name).join(', ')} избирам ${ch.emo} ${ch.name} (${sc(ch)} точки).`);
+    if (p.board.length < MAXB && buyInto(p, ch).includes('✨')) say('✨ И още една тройка!');
+  }
+}
+function botPickHero(p, likes){
+  const opts = shuffle(Object.keys(HEROES)).slice(0, 3);
+  const id = opts.slice().sort((a,b) => likes.indexOf(a) - likes.indexOf(b))[0];
+  applyHero(p, id);
+  const h = HEROES[id];
+  p.thoughts = [`🦸 Предлагат ми: ${opts.map(k => HEROES[k].e + ' ' + HEROES[k].n).join(', ')}.`,
+                `👉 Избирам ${h.e} ${h.n}: ${h.why}`];
+}
+
+// ---------- Битка ----------
+function simulate(A, B, nameA, nameB, heroA, heroB){
+  const s = [A.map(clone), B.map(clone)];
+  const ptr = [0,0];
+  const frames = [];
+  const snap = (msg, extra={}) => frames.push({a:s[0].map(clone), b:s[1].map(clone), msg, ...extra});
+  const names = [nameA, nameB];
+  const heroMsgs = [...heroStart(s[0], heroA, nameA), ...heroStart(s[1], heroB, nameB)];
+  if (heroMsgs.length) snap(heroMsgs.join(' '));
+  let side = s[0].length > s[1].length ? 0 : s[1].length > s[0].length ? 1 : rnd(2);
+  snap(s[0].length && s[1].length ? `${names[side]} ${side===0?'атакуваш':'атакува'} пръв!` : 'Пригответе се…');
+
+  const hit = (m, dmg, hits) => {
+    if (dmg <= 0) return;
+    if (m.shield){ m.shield = false; hits[m.uid] = '🛡️'; }
+    else { m.hp -= dmg; hits[m.uid] = '-' + dmg; }
+  };
+  const cleanup = (si, msgs) => {
+    const arr = s[si], out = []; let np = ptr[si];
+    arr.forEach((m, j) => {
+      if (m.hp > 0){ out.push(m); return; }
+      msgs.push(`${m.name} умира.`);
+      if (j < ptr[si]) np--;
+      if (m.dr){
+        const aliveAfter = arr.slice(j+1).filter(x => x.hp > 0).length;
+        const room = MAXB - out.length - aliveAfter;
+        const n = Math.max(0, Math.min(m.dr.c, room));
+        for (let k=0;k<n;k++) out.push(make(m.dr.s));
+        if (n){ msgs.push(`Последен дъх: ${n>1?'появяват се '+n+'× ':'появява се '}${T[m.dr.s].n}!`); if (j < ptr[si]) np += n; }
+      }
+    });
+    s[si] = out; ptr[si] = Math.max(0, np);
+  };
+
+  let guard = 0;
+  while (s[0].length && s[1].length && guard++ < 300){
+    const me = s[side], foe = s[1-side];
+    if (ptr[side] >= me.length) ptr[side] = 0;
+    let found = -1;
+    for (let k=0;k<me.length;k++){ const j=(ptr[side]+k)%me.length; if (me[j].atk > 0){ found=j; break; } }
+    if (found < 0){
+      if (foe.every(m => m.atk <= 0)) break;
+      side = 1 - side; continue;
+    }
+    const att = me[found];
+    const taunts = foe.filter(m => m.taunt);
+    const tgt = pick(taunts.length ? taunts : foe);
+    const msg = `${att.emo} ${att.name} атакува ${tgt.emo} ${tgt.name}`;
+    snap(msg, {atk:att.uid, tgt:tgt.uid});
+    const hits = {};
+    hit(tgt, att.atk, hits); hit(att, tgt.atk, hits);
+    snap(msg, {atk:att.uid, tgt:tgt.uid, hits});
+    ptr[side] = found + 1;
+    const msgs = [];
+    cleanup(0, msgs); cleanup(1, msgs);
+    if (msgs.length) snap(msgs.join(' '));
+    side = 1 - side;
+  }
+  const win = s[0].length && !s[1].length ? 0 : s[1].length && !s[0].length ? 1 : -1;
+  const end = win === -1 ? 'Равенство!' : `${names[win]} ${win===0?'печелиш':'печели'} битката!`;
+  snap(end);
+  return {frames, win, left:s};
+}
+
+// ---------- Ход на играта ----------
+function newGame(){
+  G = {round:0, phase:'shop', shop:[], fights:[], results:[], fast:false, players:[
+    {name:'Ти', emo:'🧑', human:true},
+    {name:'Ръждьо', emo:'🤖', style:'Агресивна', rule:'Харчи цялото си злато за най-силния миньон, който вижда. Рядко подобрява.', up:0},
+    {name:'Проф. Байт', emo:'🧠', style:'Строител', rule:'Подобрява магазина винаги, когато може, с надежда за по-силни миньони по-късно.', up:2},
+    {name:'Лейди Логика', emo:'👾', style:'Балансирана', rule:'Подобрява само ако още може да купи миньон или когато армията ѝ започне да се пълни.', up:1},
+  ].map(p => ({...p, hp:START_HP, maxHp:START_HP, tier:1, upCost:UPCOST[1], gold:0, board:[], pendingDiscover:0, alive:true, thoughts:['💤 Чакам първия рунд…'], place:0, hero:null}))};
+  G.players.forEach((p, i) => { if (!p.human) botPickHero(p, HERO_LIKES[i]); });
+  G.heroOpts = shuffle(Object.keys(HEROES)).slice(0, 3);
+  G.phase = 'hero';
+  render();
+}
+
+function startRound(){
+  G.round++;
+  G.players.filter(p => p.alive).forEach(p => {
+    if (G.round > 1 && p.tier < MAXT) p.upCost = Math.max(0, p.upCost - 1);
+    p.gold = Math.min(G.round + 2, 10);
+    p.luckNow = p.luck || 0; p.gold += p.luckNow; p.luck = 0;   // Късметлия
+    p.freeUsed = false; p.powerUsed = false;
+  });
+  G.shop = roll(human().tier, human());
+  G.phase = 'shop';
+  render();
+  if (human().luckNow) toast(`🍀 Късметлия: +${human().luckNow} злато за утеха!`);
+}
+
+function endTurn(){
+  G.players.filter(p => p.alive && !p.human).forEach(aiTurn);
+  const alive = shuffle(G.players.filter(p => p.alive));
+  const pairs = [];
+  while (alive.length >= 2) pairs.push([alive.pop(), alive.pop()]);
+  if (alive.length){
+    const p = alive[0];
+    const q = pick(G.players.filter(x => x.alive && x !== p));
+    pairs.push([p, {name: q.human ? 'Твоят призрак' : 'Призрак на '+q.name, emo:'👻', ghost:true, tier:q.tier, board:q.board, hero:q.hero}]);
+  }
+  G.fights = pairs.map(([x,y]) => {
+    if (y.human) [x,y] = [y,x];
+    const r = simulate(x.board, y.board, x.name, y.name, x.hero, y.hero);
+    return {x, y, r};
+  });
+  G.cur = G.fights.find(f => f.x.human);
+  G.phase = 'combat'; G.frame = 0; G.animated = -1;
+  render(); play();
+}
+
+function play(){
+  clearTimeout(G.timer);
+  if (G.phase !== 'combat') return;
+  const fr = G.cur.r.frames;
+  if (G.frame >= fr.length - 1){ G.timer = setTimeout(finishCombat, 1200); return; }
+  const wait = G.fast ? 240 : fr[G.frame].hits ? 850 : 600;
+  G.timer = setTimeout(() => { G.frame++; renderMain(); play(); }, wait);
+}
+
+function finishCombat(){
+  if (G.phase !== 'combat') return;
+  clearTimeout(G.timer);
+  const lines = [];
+  G.fights.forEach(({x,y,r}) => {
+    if (r.win === -1){ lines.push(`🤝 ${x.name} и ${y.name} завършиха наравно. Без щети.`); return; }
+    const W = r.win === 0 ? x : y, L = r.win === 0 ? y : x;
+    const full = W.tier + r.left[r.win].reduce((s,m) => s + m.tier, 0);
+    if (L.ghost){ lines.push(`🏆 ${W.name} победи ${L.name}.`); return; }
+    const halved = L.human && DIFF === 0;           // On Easy the player takes half damage
+    const dmg = halved ? Math.ceil(full / 2) : full;
+    L.hp -= dmg;
+    const why = `<span style="color:var(--muted)">(${W.tier} за нивото на магазина + ${full - W.tier} за оцелелите миньони${halved ? ', наполовина на „Лесно“' : ''})</span>`;
+    if (W.human) lines.push(`🏆 Ти победи ${L.name}. ${L.name} поема <b>${dmg}</b> ${dmgWord(dmg)} ${why}.`);
+    else if (L.human) lines.push(`💥 ${W.name} победи теб. Ти поемаш <b>${dmg}</b> ${dmgWord(dmg)} ${why}.`);
+    else lines.push(`⚔️ ${W.name} победи ${L.name}. ${L.name} поема <b>${dmg}</b> ${dmgWord(dmg)} ${why}.`);
+    if (L.hero === 'lucky' && L.hp > 0){
+      L.luck = 2;
+      lines.push(L.human ? '🍀 Късметлия: получаваш +2 злато в следващия рунд.' : `🍀 ${L.name} (Късметлия) получава +2 злато в следващия рунд.`);
+    }
+  });
+  const died = G.players.filter(p => p.alive && p.hp <= 0);
+  died.forEach(p => p.alive = false);
+  const aliveN = G.players.filter(p => p.alive).length;
+  died.forEach(p => { p.place = aliveN + 1; lines.push(`☠️ <b>${p.human ? 'Ти отпадаш' : p.name + ' отпада'} от играта!</b>`); });
+  G.results = lines;
+  if (!human().alive) G.phase = 'over';
+  else if (aliveN === 1){ human().place = 1; G.phase = 'over'; }
+  else G.phase = 'results';
+  render();
+}
+
+// ---------- ИИ съветник за играча ----------
+// Uses the same scoring as the bots and returns one recommended action
+function getHint(){
+  const p = human(), sc = c => score(c, p.board, p.hero);
+  const canUp = p.tier < MAXT && p.upCost <= p.gold;
+  const bestI = G.shop.length ? G.shop.reduce((bi,c,i) => sc(c) > sc(G.shop[bi]) ? i : bi, 0) : -1;
+  const best = bestI >= 0 ? G.shop[bestI] : null;
+  if (refreshCost(p) === 0 && p.gold >= BUY && p.board.length < MAXB && shopIsWeak(p, G.shop))
+    return {text:'💰 Търговец: магазинът е слаб, а първото обновяване днес е безплатно. Обнови!', act:'refresh'};
+  if (best && p.gold >= BUY){
+    if (p.board.length >= MAXB){
+      const weakest = [...p.board].sort((x,y) => score(x,[]) - score(y,[]))[0];
+      if (sc(best) > score(weakest,[]) + 2)
+        return {text:`Армията е пълна. Продай ${weakest.emo} ${weakest.name} (най-слабият ти миньон), после купи ${best.emo} ${best.name}.`, sell:p.board.indexOf(weakest)};
+    } else {
+      if (canUp && (p.gold - p.upCost >= BUY || p.upCost <= 2))
+        return {text:`Първо подобри магазина за ${p.upCost} злато. Ще ти остане и за миньон, а ще започнат да излизат по-силни карти.`, act:'upgrade'};
+      const why = copiesOf(p.board, best.id) === 2 ? 'ще събереш три еднакви и ще получиш ЗЛАТЕН миньон! ✨'
+                : `има най-висока оценка: ${sc(best)} точки (атака + живот + бонус за умения).`;
+      return {text:`Купи ${best.emo} ${best.name} – ${why}`, idx:bestI};
+    }
+  }
+  if (canUp) return {text:`Подобри магазина за ${p.upCost} злато, за да видиш по-силни миньони.`, act:'upgrade'};
+  if (powerReady(p)){
+    const h = heroOf(p);
+    return {text:`Използвай силата на героя ${h.e} ${h.n} за ${h.cost} злато: ${p.hero === 'smith' ? 'случаен миньон получава +1/+1' : 'ново Пиленце в армията'}.`, act:'power'};
+  }
+  if (p.gold >= BUY + refreshCost(p) && p.board.length < MAXB) return {text:`Нищо добро в магазина. Обнови го${refreshCost(p) ? ' за 1 злато' : ' (безплатно)'}.`, act:'refresh'};
+  return {text:'Нищо повече не си струва. Натисни „⚔️ Край на хода и битка“!', act:'end'};
+}
+
+// ---------- Действия на играча ----------
+function act(a, i){
+  const p = human();
+  if (a === 'start'){ DIFF = i; $('#intro').remove(); newGame(); return; }
+  if (a === 'again'){ newGame(); return; }
+  if (a === 'next'){ startRound(); return; }
+  if (a === 'fast'){ G.fast = !G.fast; renderMain(); return; }
+  if (a === 'skip'){ G.frame = G.cur.r.frames.length - 1; renderMain(); play(); return; }
+  if (a === 'hero' && G.phase === 'hero'){
+    const h = HEROES[G.heroOpts[i]];
+    applyHero(p, G.heroOpts[i]);
+    startRound();
+    toast(`${h.e} Твоят герой е ${h.n}!`);
+    return;
+  }
+  if (G.phase !== 'shop') return;
+  if (a === 'discover' && G.discover){
+    const m = G.discover[i]; G.discover = null; p.pendingDiscover--;
+    const msg = buyInto(p, m);
+    toast(`🎁 ${m.emo} ${m.name} се присъедини към армията ти!` + (msg ? ' ' + msg : ''));
+    if (p.pendingDiscover > 0) G.discover = discoverOptions(p);
+    render(); return;
+  }
+  if (G.discover) return toast('Първо избери наградата си за тройката!');
+  if (a === 'hint'){ G.hint = getHint(); render(); return; }
+  G.hint = null;
+  if (a === 'buy'){
+    if (p.gold < BUY) return toast('Нямаш достатъчно злато! Миньоните струват 3.');
+    if (p.board.length >= MAXB) return toast('Армията ти е пълна (7). Първо продай миньон.');
+    const m = G.shop.splice(i,1)[0];
+    p.gold -= BUY;
+    const msg = buyInto(p, m);
+    if (msg) toast((msg.includes('✨') ? '' : '📯 ') + msg);
+    if (p.pendingDiscover > 0 && !G.discover) G.discover = discoverOptions(p);
+  }
+  if (a === 'sell'){ p.board.splice(i,1); p.gold++; toast('Продаден за 1 злато.'); }
+  if (a === 'left' && i > 0){ [p.board[i-1], p.board[i]] = [p.board[i], p.board[i-1]]; }
+  if (a === 'right' && i < p.board.length-1){ [p.board[i+1], p.board[i]] = [p.board[i], p.board[i+1]]; }
+  if (a === 'refresh'){ if (p.gold < refreshCost(p)) return toast('Нямаш достатъчно злато.'); G.shop = useRefresh(p); }
+  if (a === 'power'){
+    if (!powerReady(p)) return;
+    const h = heroOf(p);
+    toast(`${h.e} ${usePower(p)}`);
+    if (p.pendingDiscover > 0 && !G.discover) G.discover = discoverOptions(p);
+  }
+  if (a === 'upgrade'){
+    if (p.tier >= MAXT) return;
+    if (p.gold < p.upCost) return toast(`Подобряването струва ${p.upCost} злато.`);
+    p.gold -= p.upCost; p.tier++; p.upCost = upPrice(p, p.tier);
+    G.shop = roll(p.tier, p);
+    toast(`⬆️ Магазинът е подобрен до ниво ${p.tier}!`);
+  }
+  if (a === 'end'){
+    if (!p.board.length && !confirm('Нямаш миньони. Ще се биеш ли въпреки това?')) return;
+    endTurn(); return;
+  }
+  render();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (b && !b.disabled) act(b.dataset.act, +b.dataset.i);
+});
+
+// ---------- Изобразяване ----------
+function cardHTML(m, o={}){
+  const cls = ['card', m.taunt?'taunt':'', m.shield?'shield':'', m.golden?'golden':'', o.hinted?'hinted':'',
+               o.atk===m.uid?'atk':'', o.tgt===m.uid?'tgt':'', m.hp<=0?'dying':''].join(' ');
+  const h = o.hits && o.hits[m.uid];
+  const hit = (h ? `<div class="hit">${h}</div>` : '') + (o.hits && o.tgt === m.uid ? '<div class="boom">💥</div>' : '');
+  // Health shows the old value until the moment of impact, then the new one
+  const hurt = h && h[0] === '-';
+  const hp = hurt ? `<span class="old">${m.hp + +h.slice(1)}</span><span class="new">${Math.max(0,m.hp)}</span>` : Math.max(0,m.hp);
+  return `<div class="${cls}" ${o.attrs||''} data-uid="${m.uid}" title="${m.name}">
+    <div class="tier">${m.golden ? '✨ ' : ''}${'★'.repeat(m.tier)}</div>
+    ${o.price ? `<div class="price">${o.price}💰</div>` : ''}
+    ${o.copies ? `<div class="copies" title="Събери 3 еднакви за ЗЛАТЕН миньон">имаш ${o.copies}/3</div>` : ''}
+    <div class="emo">${m.emo}</div><div class="nm">${m.name}</div><div class="tx">${describe(m)}</div>
+    <div class="stat a">${m.atk}</div><div class="stat h ${hurt?'dmg':''}">${hp}</div>${hit}</div>`;
+}
+const gems = (n, max) => Array.from({length:max}, (_,k) => `<span class="gem ${k<n?'':'off'}"></span>`).join('');
+
+function renderStats(){
+  const p = human();
+  const shown = G.phase === 'shop' ? p.gold : 0;
+  const diff = `<span style="color:var(--muted)">${DIFF ? '😈 Нормално' : '😊 Лесно'}</span>`;
+  if (G.phase === 'hero'){ $('#stats').innerHTML = diff; return; }
+  const h = heroOf(p);
+  $('#stats').innerHTML = `${diff}${h ? `<span class="herochip" title="${h.d}">${h.e} ${h.n}</span>` : ''}<span>Рунд ${G.round}</span><span>❤️ ${Math.max(0,p.hp)}</span>
+    <span>${'★'.repeat(p.tier)} Ниво ${p.tier}</span>
+    <span>${gems(shown, Math.max(shown, Math.min(G.round+2,10)))} ${shown} злато</span>`;
+}
+
+function renderSide(){
+  const facing = G.phase === 'combat' && G.cur ? G.cur.y : null;
+  const opps = G.players.filter(p => !p.human).map(p => `
+    <div class="opp ${p.alive?'':'dead'} ${facing && (facing===p || facing.name==='Призрак на '+p.name) ? 'facing' : ''}">
+      <div class="top"><span>${p.emo} ${p.name}</span><span>❤️ ${Math.max(0,p.hp)}</span></div>
+      <div class="hpbar"><div style="width:${Math.max(0,p.hp)/p.maxHp*100}%;background:${p.hp>15?'var(--green)':p.hp>7?'#f0b429':'var(--red)'}"></div></div>
+      <div class="style">Стратегия: ${p.style} · ${'★'.repeat(p.tier)} Ниво ${p.tier}${p.alive?'':' · ☠️ отпадна (#'+p.place+')'}</div>
+      ${p.hero ? `<div class="herol" title="${HEROES[p.hero].d}">Герой: ${HEROES[p.hero].e} <b>${HEROES[p.hero].n}</b></div>` : ''}
+      <div class="rule">${p.rule}</div>
+      <div class="mini" title="Миньони в армията">${p.board.map(m=>m.emo).join('')}</div>
+      <div class="thoughts">${p.thoughts.map(t=>`<div>${t}</div>`).join('')}</div>
+    </div>`).join('');
+  $('#side').innerHTML = `<h2>🤖 ИИ противници</h2>${opps}
+    <details class="howai"><summary><b>Как мисли ИИ?</b></summary>
+    <p>Всеки бот следва кратък списък с правила, написани от човек („стратегия“). Всеки рунд той проверява златото си, разглежда магазина,
+    дава на всеки миньон <b>оценка</b> (атака + живот + бонус точки за умения) и купува този с най-висока оценка.
+    Трите бота се различават само по това <i>кога</i> решават да подобрят магазина.</p>
+    <p>Съвременният ИИ като ChatGPT или Claude работи по различен начин: никой не пише правилата на ръка.
+    Той се <b>учи</b> от огромно количество примери. Тези ботове са от „старата школа“ и затова е лесно да се проследи какво правят.</p></details>`;
+}
+
+function discoverHTML(p){
+  const opts = G.discover;
+  const best = opts.reduce((bi,c,i) => score(c,p.board,p.hero) > score(opts[bi],p.board,p.hero) ? i : bi, 0);
+  return `<div class="modal"><div class="box center" style="max-width:640px">
+    <h2>✨ Награда за тройката!</h2>
+    <p>Избери <b>1 от 3</b> миньона от <b>ниво ${opts[0].tier}</b>. Получаваш го безплатно.</p>
+    <div class="row" style="background:none;min-height:0">${opts.map((c,i) => cardHTML(c, {hinted: DIFF===0 && i===best, attrs:`data-act="discover" data-i="${i}"`})).join('')}</div>
+    ${DIFF===0 ? '<p style="font-size:13px;color:var(--muted)">💡 Съветникът би избрал миньона, маркиран в зелено.</p>' : ''}
+  </div></div>`;
+}
+
+function renderMain(){
+  renderStats();
+  const p = human(), m = $('#main'), hn = G.hint;
+  if (G.phase === 'hero'){
+    m.innerHTML = `<div class="label">🦸 Избери своя герой</div>
+      <p class="center" style="margin:0 0 6px">Всеки герой има малка специална сила за цялата игра. Кликни върху един от трите.</p>
+      <div class="row">${G.heroOpts.map((k,i) => { const h = HEROES[k]; return `
+        <div class="hero" data-act="hero" data-i="${i}">
+          <div class="hemo">${h.e}</div><div class="hnm">${h.n}</div>
+          <div class="htag">${h.cost ? '🔘 Бутон' : '✨ Действа сама'}</div>
+          <div class="htx">${h.d}</div></div>`; }).join('')}</div>
+      <p class="center" style="font-size:13px;color:var(--muted)">Ботовете също си избират герои – виж мислите им в левия панел.</p>`;
+    return;
+  }
+  if (G.phase === 'shop'){
+    const h = heroOf(p), rc = refreshCost(p);
+    m.innerHTML = `
+      <div class="label">🏪 Магазин: ниво ${p.tier}. Кликни върху миньон, за да го купиш (3 злато)</div>
+      <div class="row">${G.shop.length ? G.shop.map((c,i)=>cardHTML(c,{price:BUY, copies:copiesOf(p.board,c.id),
+          hinted: hn && hn.idx === i, attrs:`data-act="buy" data-i="${i}"`})).join('') : '<div class="empty">Всичко е разпродадено. Обнови за още.</div>'}</div>
+      ${hn ? `<div class="hintbox">💡 <b>ИИ съветник:</b> ${hn.text}</div>` : ''}
+      <div class="btns">
+        <button class="gold ${hn&&hn.act==='upgrade'?'pulse':''}" data-act="upgrade" ${p.tier>=MAXT||p.gold<p.upCost?'disabled':''}>⬆️ Подобри магазина ${p.tier>=MAXT?'(макс.)':`(${p.upCost} злато)`}</button>
+        <button class="${hn&&hn.act==='refresh'?'pulse':''}" data-act="refresh" ${p.gold<rc?'disabled':''}>🔄 Обнови (${rc ? '1 злато' : 'безплатно'})</button>
+        ${h && h.cost ? `<button class="heropw ${hn&&hn.act==='power'?'pulse':''}" data-act="power" title="${h.d}" ${powerReady(p)?'':'disabled'}>${h.e} ${h.btn} (${h.cost} злато)${p.powerUsed?' ✓':''}</button>` : ''}
+        <button style="background:#1f8a5b" data-act="hint">💡 Съвет</button>
+        <button class="go ${hn&&hn.act==='end'?'pulse':''}" data-act="end">⚔️ Край на хода и битка</button>
+      </div>
+      <div class="label">🛡️ Твоята армия (${p.board.length}/${MAXB}). Най-левият атакува пръв</div>
+      <div class="row">${p.board.length ? p.board.map((c,i)=>`<div class="slot">${cardHTML(c, {hinted: hn && hn.sell === i})}
+        <div class="ctrl"><button data-act="left" data-i="${i}" ${i===0?'disabled':''}>◀</button>
+        <button data-act="sell" data-i="${i}">Продай +1</button>
+        <button data-act="right" data-i="${i}" ${i===p.board.length-1?'disabled':''}>▶</button></div></div>`).join('') : '<div class="empty">Още нямаш миньони. Купи от магазина!</div>'}</div>
+      ${G.discover ? discoverHTML(p) : ''}`;
+  }
+  else if (G.phase === 'combat'){
+    const f = G.cur.r.frames[G.frame], y = G.cur.y;
+    const o = {atk:f.atk, tgt:f.tgt, hits:f.hits};
+    m.innerHTML = `
+      <div class="vs"><span>${y.emo} ${y.name}</span><span style="color:var(--muted)">${y.ghost ? '' : '❤️ '+y.hp}</span></div>
+      <div class="row">${f.b.length ? f.b.map(c=>cardHTML(c,o)).join('') : '<div class="empty">Не са останали миньони</div>'}</div>
+      <div class="battlemsg">${f.msg}</div>
+      <div class="row">${f.a.length ? f.a.map(c=>cardHTML(c,o)).join('') : '<div class="empty">Не са останали миньони</div>'}</div>
+      <div class="vs" style="margin-top:8px"><span>🧑 Ти</span></div>
+      <div class="btns"><button data-act="fast">${G.fast?'🐢 Нормална скорост':'⏩ По-бързо'}</button><button data-act="skip">⏭️ Към резултата</button></div>`;
+    if (f.hits && G.animated !== G.frame){ G.animated = G.frame; animateHit(f); }
+  }
+  else if (G.phase === 'results'){
+    m.innerHTML = `<div class="label">📜 Резултати от рунд ${G.round}</div>
+      <div class="results">${G.results.map(l=>`<div>${l}</div>`).join('')}</div>
+      <div class="btns"><button class="go" data-act="next">▶️ Следващ рунд</button></div>
+      <div class="label">Твоята армия</div>
+      <div class="row">${p.board.map(c=>cardHTML(c)).join('') || '<div class="empty">Празно</div>'}</div>`;
+  }
+  else if (G.phase === 'over'){
+    const won = p.place === 1;
+    m.innerHTML = `<div class="big">${won ? '🏆' : '💀'}</div>
+      <h2 class="center">${won ? 'Ти печелиш! И трите ИИ са победени.' : `Завърши на ${p.place}-о място от 4`}</h2>
+      <p class="center">Играта продължи ${G.round} рунда.</p>
+      <div class="results">${G.results.map(l=>`<div>${l}</div>`).join('')}</div>
+      <div class="btns"><button class="go" data-act="again">🔁 Играй отново</button></div>`;
+  }
+}
+// Attacker lunges at its target, target shakes on impact
+function animateHit(f){
+  const main = $('#main');
+  const A = main.querySelector(`.card[data-uid="${f.atk}"]`), B = main.querySelector(`.card[data-uid="${f.tgt}"]`);
+  const d = G.fast ? 220 : 520, impact = d * 0.45;
+  main.style.setProperty('--impact', impact + 'ms');
+  if (!A || !B || !A.animate) return;
+  const ra = A.getBoundingClientRect(), rb = B.getBoundingClientRect();
+  const dx = (rb.left - ra.left) * 0.85, dy = (rb.top - ra.top) * 0.8;
+  const base = 'translateY(-12px) scale(1.08)';
+  A.animate([
+    {transform: base},
+    {transform: `translate(${-dx*0.08}px, ${-dy*0.08 - 12}px) scale(1.12)`, offset: 0.2},
+    {transform: `translate(${dx}px, ${dy - 12}px) scale(1.15)`, offset: 0.45},
+    {transform: base}
+  ], {duration: d, easing: 'ease-in-out'});
+  B.animate([
+    {transform: 'none', filter: 'none'},
+    {transform: 'translateX(-10px) rotate(-4deg)', filter: 'brightness(1.8) saturate(2)'},
+    {transform: 'translateX(9px) rotate(3deg)'},
+    {transform: 'translateX(-6px)'},
+    {transform: 'translateX(3px)'},
+    {transform: 'none', filter: 'none'}
+  ], {duration: d * 0.6, delay: impact, easing: 'ease-out'});
+}
+function render(){ renderSide(); renderMain(); }
+
+newGame();
+</script>
+</body>
+</html>

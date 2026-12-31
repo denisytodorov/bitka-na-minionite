@@ -1,0 +1,51 @@
+# Битка на миньоните – handoff notes
+
+A single-file auto-battler in the style of Battlegrounds (`index.html`, no build, no dependencies; double-click it to play).
+It's made for the user's dad, who plays when he's bored of Battlegrounds. He finds the real game hard and plays on mute.
+**Keep it simple and forgiving, keep all text in Bulgarian, no sound, and improve it bit by bit.**
+
+## What's in the game
+- **Players:** you and 3 bots, 30 health each, last one standing wins.
+- **Gold:** 3 in round 1, then +1 per round, up to 10. Minions cost 3, Refresh costs 1, selling gives 1.
+- **Shop tiers 1–5:** shop size is 3/4/4/5/5 by tier. Upgrade costs 5/7/8/9 and drops by 1 each round.
+- **Minions:** 24, plus 5 summoned tokens (`T` table). Keywords: Провокация (Taunt), Щит (Shield), Боен вик (Battlecry), Последен дъх (Deathrattle). Max 7 on the board. You can reorder with ◀ ▶; the leftmost attacks first.
+- **Combat:** `simulate()` produces frames, played back step by step:
+  - Wind-up: attacker glows gold, target glows red.
+  - Lunge (`animateHit`): the attacker flies into the target, a 💥 bursts on impact, the target shakes.
+  - Numbers: damage pops up, and the health number switches on impact (CSS variable `--impact`). Dying minions fade.
+  - Controls: Fast and Skip buttons.
+- **Damage to the loser:** winner's tier + the tiers of the winner's surviving minions.
+- **Pairing:** with an odd number of players alive, one fights a "ghost" copy of another player's army ("Твоят призрак" when it's yours).
+- **Bots:** they score minions with `score()`: attack + health + keyword bonuses + triple bonus. Their thoughts show in the left panel.
+  - Strategies: Ръждьо (aggressive), Проф. Байт (builder: always upgrades), Лейди Логика (balanced).
+- **Golden triples:** 3 copies merge into a golden minion (double base stats, keeps buffs). The reward is a pick of 1 of 3 minions from tier+1 (`discoverOptions`, `discoverHTML`). Bots get the same reward. The shop shows an "имаш N/3" counter.
+- **Heroes (`HEROES`):** before round 1 you pick 1 of 3 random heroes (`G.phase === 'hero'`). Each bot also gets 3 and picks with its `HERO_LIKES` list, explaining the choice in its thoughts.
+  - Passive: 💰 Търговец (first refresh each round is free), 🏰 Архитект (upgrade costs 1 less), 🍀 Късметлия (+2 gold next round after a loss), 🛡️ Пазител (2 leftmost minions without Shield get Shield at combat start), 📣 Пълководец (+1 attack to all at combat start), 🎺 Глашатай (Battlecries trigger twice), ❤️ Крепост (50 health; was 40, buffed because it rarely won), 🎯 Колекционер (shop always shows a minion you own).
+  - Button, once per round: 🔨 Ковач (1 gold, random minion +1/+1), 🐔 Квачка (2 gold, summon a 1/1 Пиленце; 3 Пиленца make a golden triple).
+  - Shared helpers: `applyHero`, `upPrice`, `refreshCost`/`useRefresh`, `powerReady`/`usePower`, `shopIsWeak`, `heroStart` (called in `simulate`). Bots use the button with gold left over after buying. The 💡 hint suggests it too.
+- **💡 Съвет (`getHint`):** recommends buy, sell, upgrade, refresh or end turn, using the bots' scoring, and highlights the matching card or button in green.
+- **Difficulty (picked on the welcome screen, stored in `DIFF`):**
+  - Easy: bots pick a random minion 50% of the time, and the player takes half damage.
+  - Normal: bots make no mistakes and get +1 gold per round from round 8 (`BOT_EDGE=1`, `EDGE_FROM=8`; it was 5 before heroes).
+- **"Как мисли ИИ?":** an explainer in the left panel contrasting rule-based bots with learning AI.
+
+## Balance (simulated games with heroes, player follows every hint, random hero)
+| Difficulty | 1st | 2nd | 3rd | 4th |
+|---|---|---|---|---|
+| Easy (40 games) | 35 | 4 | 1 | 0 |
+| Normal (150 games, `EDGE_FROM=8`) | 38 | 62 | 45 | 5 |
+
+Two runs of 150 Normal games gave 25% and 37% wins, so treat ±6% as noise.
+Крепост at 50 health on Normal (80 games): 13 / 39 / 28 / 0, so it never finished 4th.
+
+A player who just buys the first minion in the shop usually finishes 2nd–3rd on Easy and 3rd–4th on Normal.
+Per hero (Normal, 40 games each, before the Пазител buff and the EDGE change): Глашатай and Архитект were the strongest; Крепост won the least (it mostly finishes 2nd–3rd).
+
+## How to test
+- **Open it:** use the Browser pane on `file:///C:/Users/denis/OneDrive/Desktop/Battlegrounds/index.html`. The pane sometimes doesn't reload, so add `?v=N` to force a fresh load, and check a new global exists to confirm.
+- **Crash and balance tests:** call the game functions directly in JS: `newGame()`, `act(...)`, `getHint()`, `endTurn()`, then `clearTimeout(G.timer); finishCombat()`, and handle `G.discover` with `act('discover',0)`.
+
+## Ideas not done yet
+- More minion variety and new effects
+- See opponents' full boards on hover, and a summary of the bot-vs-bot fights
+- A "learning" bot that adapts from its wins and losses
