@@ -55,6 +55,7 @@ Each needs: the effect, card text (`describe`), golden doubling (`makeGolden`), 
    it (in `tribeStart`). Golden: 2N.
 8. **Self growth** (`grows:{a,h}`): at the start of your turn this minion gets a permanent +a/+h (in
    `tribeTurn`, same glow/toast path as Горски елен). Golden: doubled.
+9. **Amplifiers** (`echo`, `fullReborn`): see the typeless amplifiers table; `cleanup` runs Deathrattles, `tribeStart` runs start-of-combat effects, `tribeTurn`/`turnStart` run start-of-turn effects the number of times the strongest amplifier on that board says.
 
 Fight buffs (1, 2, 5, 6, 7) last only for that fight, like today's start-of-combat buffs. 3, 4 and 8 follow
 existing rules (3 is permanent, 4 is in-fight, 8 is permanent).
@@ -130,7 +131,19 @@ become **typeless**.
 ### Typeless (16)
 The 11 current typeless minions minus 🗿 Каменен титан (removed, big vanilla body), plus the 3 Battlecry
 supporters (Звероукротител, Драконов ездач, Некромант, unchanged) and the 3 former beasts above.
-Shop total: 16 + 16 + 15 + 16 = **63** (was 43).
+Shop total with the amplifiers below: 16 + 16 + 15 + 20 = **67** (was 43).
+
+### Typeless amplifiers, tier 4–5 (added by the user mid-review; list pending the user's approval)
+The user asked for a few high-tier typeless cards that "give direction without growing themselves": they make
+one kind of effect stronger, so the board around them decides how good they are. They work for every type.
+The Battlecry version is left out because the 🎺 Глашатай hero already makes Battlecries trigger twice.
+| Tier | Card | Stats | Effect (golden: three times instead of two) |
+|---|---|---|---|
+| 4 | 🔔 Старият звънар | 2/5 | Your Deathrattles trigger twice |
+| 4 | 🕊️ Ангел на втория шанс | 3/5 | Your minions with Възкръсване come back with full health |
+| 5 | 🥁 Бойният барабанчик | 3/6 | Your minions' start-of-combat effects trigger twice (not hero powers) |
+| 5 | 🌅 Жрицата на изгрева | 3/6 | Your minions' start-of-turn effects trigger twice (growth, Горски елен, Златна кокошка) |
+Two copies don't stack beyond the golden number. Fields: `echo: 'dr' | 'cs' | 'ts'` (count 2, golden 3) and `fullReborn: true` (golden: also +1/+1).
 
 ## Constraints
 - All visible text Bulgarian; player sentences in 2nd person (`Ти …`), bots 3rd person; avoid gendered
