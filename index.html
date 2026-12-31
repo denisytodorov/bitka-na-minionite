@@ -297,7 +297,9 @@ function make(id){
   return {id, uid:++uid, name:t.n, emo:t.e, tier:t.t, atk:t.a, hp:t.h,
           taunt:!!t.taunt, shield:!!t.shield, dr:t.dr||null, bc:t.bc||null,
           tribe:t.tr||null, cs:t.cs||null, ts:t.ts||null, reborn:!!t.reborn,
-          gold:t.gold||0, sell:t.sell||0, grow:t.grow||null, drShield:!!t.drShield};
+          gold:t.gold||0, sell:t.sell||0, grow:t.grow||null, drShield:t.drShield||false,
+          brk:t.brk||0, csShield:t.csShield||0, csReborn:t.csReborn||0, rebornBuff:t.rebornBuff||null,
+          drBuff:t.drBuff||null, grows:t.grows||null, echo:t.echo||null, fullReborn:!!t.fullReborn};
 }
 const clone = m => ({...m});
 const sellValue = m => m.sell || 1;
@@ -305,14 +307,17 @@ function describe(m){
   const p = [];
   if (m.taunt) p.push('<b>Провокация</b>');
   if (m.shield) p.push('<b>Щит</b>');
+  if (m.brk) p.push(`<b>Ярост:</b> +${m.brk} атака, когато загуби Щита си`);
   if (m.reborn) p.push('<b>Възкръсване</b> (връща се с 1 живот)');
-  if (m.bc && m.bc.give) p.push(`<b>Боен вик:</b> дай Провокация и Щит на ${m.bc.n > 1 ? 'двама приятели' : 'един приятел'}`);
+  if (m.bc && m.bc.shield) p.push(`<b>Боен вик:</b> дай Щит на ${(m.bc.n || 1) > 1 ? 'два дракона' : 'един дракон'}`);
+  else if (m.bc && m.bc.give) p.push(`<b>Боен вик:</b> дай Провокация и Щит на ${m.bc.n > 1 ? 'двама приятели' : 'един приятел'}`);
   else if (m.bc) p.push(`<b>Боен вик:</b> дай на ${m.bc.tr?'другите ти '+TRIBES[m.bc.tr].pl:m.bc.all?'всички останали':'един приятел'} +${m.bc.a}/+${m.bc.h}`);
   if (m.gold) p.push(`<b>В началото на хода:</b> +${m.gold} злато`);
   if (m.sell) p.push(`Продай за <b>${m.sell} злато</b>`);
   const kin = m.tribe ? TRIBES[m.tribe] : null;
   if (m.grow) p.push(`Когато друг твой ${kin.one} умре, получава +${m.grow.a}/+${m.grow.h}`);
-  if (m.drShield) p.push('<b>Последен дъх:</b> дай Щит на всички приятели');
+  if (m.drShield) p.push(m.drShield === true ? '<b>Последен дъх:</b> дай Щит на всички приятели' : `<b>Последен дъх:</b> дай Щит на ${TRIBES[m.drShield].def} си`);
+  if (m.csShield) p.push(`<b>В началото на битката:</b> дай Щит на ${m.csShield >= 6 ? 'всички други дракони' : m.csShield > 1 ? m.csShield + ' дракона' : 'един дракон'} без Щит`);
   if (m.cs) p.push(`<b>В началото на битката:</b> другите ти ${kin.pl} ${m.cs.h ? `+${m.cs.a}/+${m.cs.h}` : `+${m.cs.a} атака`}`);
   if (m.ts) p.push(`<b>В началото на хода:</b> другите ти ${kin.pl} +${m.ts.a}/+${m.ts.h}`);
   if (m.dr) { const k=T[m.dr.s], x=m.dr.x||1; p.push(`<b>Последен дъх:</b> призови ${m.dr.c>1?m.dr.c+'× ':''}${x>1?'ЗЛАТЕН ':''}${k.a*x}/${k.h*x}`); }
@@ -394,6 +399,16 @@ function fireBattlecry(p, m){
     if (got.length) msg = `${m.golden ? 'ЗЛАТНИЯТ ' : ''}${m.name} дава Провокация и Щит на ${got.map(x => x.name).join(' и ')}${times > 1 ? ' (🎺 Глашатай)' : ''}!`;
     return msg;
   }
+  if (m.bc && m.bc.shield){
+    // Хала: Щит на най-силния друг дракон без Щит (златна: на двама; Глашатай: още веднъж)
+    const times = p.hero === 'herald' ? 2 : 1, got = [];
+    for (let k = 0; k < times; k++){
+      const pool = p.board.filter(x => x !== m && !x.shield && x.tribe === m.bc.tr).sort((a,b) => b.atk - a.atk).slice(0, m.bc.n || 1);
+      pool.forEach(x => { x.shield = true; got.push(x); addFx(p, x, '🛡️'); });
+    }
+    if (got.length) msg = `${m.golden ? 'ЗЛАТНИЯТ ' : ''}${m.name} дава Щит на ${got.map(x => x.name).join(' и ')}!`;
+    return msg;
+  }
   if (m.bc){
     const others = p.board.filter(x => x !== m && (!m.bc.tr || x.tribe === m.bc.tr));
     if (others.length){
@@ -448,13 +463,20 @@ function makeGolden(three){
   if (g.gold) g.gold *= 2;
   if (g.sell) g.sell *= 2;
   if (g.grow) g.grow = {a:g.grow.a * 2, h:g.grow.h * 2};
+  if (g.brk) g.brk *= 2;
+  if (g.csShield) g.csShield *= 2;
+  if (g.csReborn) g.csReborn *= 2;
+  if (g.rebornBuff) g.rebornBuff = {a:g.rebornBuff.a * 2, h:g.rebornBuff.h * 2};
+  if (g.drBuff) g.drBuff = {a:g.drBuff.a * 2, h:g.drBuff.h * 2};
+  if (g.grows) g.grows = {a:g.grows.a * 2, h:g.grows.h * 2};
+  if (g.bc && g.bc.shield) g.bc.n = 2;   // Хала: два дракона
   return g;
 }
 const copiesOf = (board, id) => board.filter(x => x.id === id && !x.golden).length;
 // ---------- Типове (зверове, дракони, немъртви) ----------
 // Водачите (cs, ts, grow) подсилват миньоните от собствения си тип; Бойният вик с bc.tr – от дадения тип.
 const tribeIn = (board, tr) => tr ? board.filter(x => x.tribe === tr).length : 0;
-const leadsTribe = m => m.cs || m.ts || m.grow ? m.tribe : m.bc && m.bc.tr ? m.bc.tr : null;
+const leadsTribe = m => m.cs || m.ts || m.grow || m.csShield || m.csReborn || m.rebornBuff || m.drBuff ? m.tribe : m.bc && m.bc.tr ? m.bc.tr : null;
 // В началото на хода (Горски елен): другите от типа получават трайно +A/+H. Връща съобщение или ''.
 function turnStart(p){
   const msgs = [];
@@ -496,6 +518,12 @@ function tribeStart(arr, name){
     const owner = name === 'Ти' ? 'твоите ' + tr.pl : name === 'Твоят призрак' ? tr.def + ' на твоя призрак' : tr.def + ' на ' + name;
     msgs.push(`${ls[0].emo} ${ls.length > 1 ? ls.length + '× ' : ''}${ls[0].name}: ${owner} получават ${ls[0].cs.h ? 'още атака и живот' : 'още атака'}!`);
   });
+  // Драконова царица, Кристален дракон: Щит на най-левите други от типа без Щит
+  arr.filter(m => m.csShield).forEach(m => {
+    const got = arr.filter(x => x !== m && x.tribe === m.tribe && !x.shield).slice(0, m.csShield);
+    got.forEach(x => x.shield = true);
+    if (got.length) msgs.push(`${m.emo} ${m.name} дава Щит на ${got.map(x => x.name).join(' и ')}!`);
+  });
   return msgs;
 }
 // Колко точки струва синергията с типа (за оценката на ИИ)
@@ -506,7 +534,8 @@ function tribeBonus(m, board){
   if (m.cs) s += kin * (m.cs.a + (m.cs.h || 0)) * 1.5;
   if (m.ts) s += kin * (m.ts.a + m.ts.h) * 1.5;
   if (m.grow) s += kin * (m.grow.a + m.grow.h);
-  if (m.tribe) others.forEach(x => { if (x.tribe !== m.tribe) return; if (x.cs) s += (x.cs.a + (x.cs.h || 0)) * 1.5; if (x.ts) s += (x.ts.a + x.ts.h) * 1.5; if (x.grow) s += x.grow.a + x.grow.h; });
+  if (m.csShield) s += Math.min(kin * 2.5, m.csShield * 4);
+  if (m.tribe) others.forEach(x => { if (x.tribe !== m.tribe) return; if (x.cs) s += (x.cs.a + (x.cs.h || 0)) * 1.5; if (x.ts) s += (x.ts.a + x.ts.h) * 1.5; if (x.grow) s += x.grow.a + x.grow.h; if (x.csShield && !m.shield) s += 2; });
   return Math.round(s);
 }
 
@@ -528,11 +557,14 @@ function score(m, board, hero){
   if (m.taunt) s += 2;
   if (m.shield) s += m.atk;
   if (m.dr) s += m.dr.c * (T[m.dr.s].a + T[m.dr.s].h) * (m.dr.x || 1);
-  if (m.bc && m.bc.give) s += Math.min(m.bc.n, board.length) * 6 * (hero === 'herald' ? 2 : 1);
+  if (m.bc && m.bc.shield) {}
+  else if (m.bc && m.bc.give) s += Math.min(m.bc.n, board.length) * 6 * (hero === 'herald' ? 2 : 1);
   else if (m.bc) s += (m.bc.tr ? tribeIn(board, m.bc.tr) : m.bc.all ? board.length : Math.min(1, board.length)) * (m.bc.a + m.bc.h) * (hero === 'herald' ? 2 : 1);
   if (m.gold) s += m.gold * Math.max(0, 10 - (G ? G.round : 1));   // gold early is worth a lot, late not much
   if (m.sell) s += (m.sell - 1) * 2;
-  if (m.drShield) s += board.length * 2;
+  if (m.drShield) s += (m.drShield === true ? board.length : tribeIn(board, m.drShield)) * 2;
+  if (m.brk && m.shield) s += m.brk;
+  if (m.bc && m.bc.shield) s += 5 * Math.min(m.bc.n || 1, board.filter(x => x.tribe === m.bc.tr && !x.shield).length) * (hero === 'herald' ? 2 : 1);
   if (m.reborn) s += T[m.id].a * (m.golden ? 2 : 1) + 1;   // comes back once with base attack and 1 health
   s += tribeBonus(m, board);
   const c = copiesOf(board, m.id);
@@ -702,20 +734,21 @@ function simulate(A, B, nameA, nameB, heroA, heroB){
   let side = s[0].length > s[1].length ? 0 : s[1].length > s[0].length ? 1 : rnd(2);
   snap(s[0].length && s[1].length ? `${names[side]} ${side===0?'атакуваш':'атакува'} пръв!` : 'Пригответе се…');
 
+  const angry = [];   // Ярост: who lost a Shield this exchange (shown in the next cleanup frame)
   const hit = (m, dmg, hits) => {
     if (dmg <= 0) return;
-    if (m.shield){ m.shield = false; hits[m.uid] = '🛡️'; }
+    if (m.shield){ m.shield = false; hits[m.uid] = '🛡️'; if (m.brk){ m.atk += m.brk; angry.push(m); } }
     else { m.hp -= dmg; hits[m.uid] = '-' + dmg; }
   };
   const cleanup = (si, msgs, fxc) => {
     const arr = s[si], out = []; let np = ptr[si];
-    const deaths = {}; let shieldAll = false;
+    const deaths = {}, shieldFrom = [];
     arr.forEach((m, j) => {
       if (m.hp > 0){ out.push(m); return; }
       msgs.push(`${m.name} умира.`);
       if (j < ptr[si]) np--;
       if (m.tribe) deaths[m.tribe] = (deaths[m.tribe] || 0) + 1;
-      if (m.drShield) shieldAll = true;
+      if (m.drShield) shieldFrom.push(m);
       // Възкръсване: връща се веднъж на същото място с основната си атака и 1 живот
       if (m.reborn){
         const r = m.golden ? makeGolden([make(m.id), make(m.id), make(m.id)]) : make(m.id);
@@ -739,12 +772,15 @@ function simulate(A, B, nameA, nameB, heroA, heroB){
       fxc[g.uid] = `+${g.grow.a * d}/+${g.grow.h * d}`;
       msgs.push(`${g.emo} ${g.name} ${g.tribe === 'beast' ? 'побеснява' : 'се подсилва'}: +${g.grow.a * d}/+${g.grow.h * d}!`);
     });
-    // Древна костенурка: Щит за всички приятели
-    if (shieldAll){
-      const got = out.filter(x => !x.shield);
+    // Древна костенурка (всички приятели), Ламя (само драконите): Щит при смъртта
+    shieldFrom.forEach(m => {
+      const tr = m.drShield === true ? null : m.drShield;
+      const got = out.filter(x => !x.shield && (!tr || x.tribe === tr));
       got.forEach(x => { x.shield = true; fxc[x.uid] = '🛡️'; });
-      if (got.length) msgs.push(`🐢 Последен дъх: ${names[si] === 'Ти' ? 'твоите миньони получават' : names[si] === 'Твоят призрак' ? 'миньоните на твоя призрак получават' : 'миньоните на ' + names[si] + ' получават'} Щит!`);
-    }
+      if (!got.length) return;
+      const who = tr ? TRIBES[tr] : {pl:'миньони', def:'миньоните'};
+      msgs.push(`${m.emo} Последен дъх: ${names[si] === 'Ти' ? 'твоите ' + who.pl : names[si] === 'Твоят призрак' ? who.def + ' на твоя призрак' : who.def + ' на ' + names[si]} получават Щит!`);
+    });
     s[si] = out; ptr[si] = Math.max(0, np);
   };
 
@@ -769,6 +805,7 @@ function simulate(A, B, nameA, nameB, heroA, heroB){
     ptr[side] = found + 1;
     const msgs = [];
     const fxc = {};
+    angry.splice(0).forEach(m => { if (m.hp > 0){ fxc[m.uid] = `+${m.brk} ⚔️`; msgs.push(`${m.emo} ${m.name} се ядосва: +${m.brk} атака!`); } });
     cleanup(0, msgs, fxc); cleanup(1, msgs, fxc);
     if (msgs.length) snap(msgs.join(' '), Object.keys(fxc).length ? {fx:fxc, quick:true} : {});
     side = 1 - side;
