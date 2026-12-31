@@ -42,7 +42,7 @@ For what's in the game and the current balance numbers, read **HANDOFF.md** firs
   [...document.querySelectorAll('.card')].filter(c => c.querySelector('.tx').getBoundingClientRect().bottom > c.getBoundingClientRect().bottom - 14).map(c => c.title)
   ```
 
-## Balance check: run after ANY gameplay change
+## Balance check: run only when the user asks (they said not to run it after every change)
 Paste this into `javascript_tool`. It plays full games as a hint-follower (`'hint'`) or as a weak player (`'naive'`: buys whatever is first).
 ```js
 function sim(diff, style, n, hero){   // hero: optional HEROES key to force the player's hero
@@ -97,6 +97,6 @@ for (let i = 0; i < 2000; i++){ const mk = () => Array.from({length: 1 + rnd(7)}
 ## Checklist for a typical change
 1. Edit `index.html`, in shared functions where possible.
 2. Load `?v=N` and confirm the new code is live.
-3. Run the crash test and the balance check, and screenshot the new UI at a normal laptop width.
+3. Run the crash test (and the balance check only if the user asks), and screenshot the new UI at a normal laptop width.
 4. Re-check Bulgarian grammar for both the player and bot versions of any new sentence.
 5. Load a fresh `?v=N` for the user, and update HANDOFF.md if features or balance changed.

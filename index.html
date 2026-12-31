@@ -271,7 +271,7 @@ function describe(m){
   if (m.bc) p.push(`<b>Боен вик:</b> дай на ${m.bc.beast?'другите ти зверове':m.bc.all?'всички останали':'един приятел'} +${m.bc.a}/+${m.bc.h}`);
   if (m.cs) p.push(`<b>В началото на битката:</b> другите ти зверове +${m.cs.a} атака`);
   if (m.ts) p.push(`<b>В началото на хода:</b> другите ти зверове +${m.ts.a}/+${m.ts.h}`);
-  if (m.dr) { const k=T[m.dr.s]; p.push(`<b>Последен дъх:</b> призови ${m.dr.c>1?m.dr.c+'× ':''}${k.a}/${k.h}`); }
+  if (m.dr) { const k=T[m.dr.s], x=m.dr.x||1; p.push(`<b>Последен дъх:</b> призови ${m.dr.c>1?m.dr.c+'× ':''}${x>1?'ЗЛАТЕН ':''}${k.a*x}/${k.h*x}`); }
   return p.join('. ');
 }
 function roll(tier, p){
@@ -337,9 +337,8 @@ const human = () => G.players[0];
 
 // Запомня ефект (златно сияние + надпис) за миньон на играча; показва се веднъж при следващото изобразяване
 function addFx(p, m, text){ if (p.human) (p.fx = p.fx || {})[m.uid] = text; }
-// Слага купен миньон в армията и изпълнява Бойния му вик
-function buyInto(p, m){
-  p.board.push(m);
+// Изпълнява Бойния вик на m (при покупка, или двойния вик на нов ЗЛАТЕН миньон). Връща съобщение или ''.
+function fireBattlecry(p, m){
   let msg = '';
   if (m.bc){
     const others = p.board.filter(x => x !== m && (!m.bc.beast || x.beast));
@@ -351,9 +350,15 @@ function buyInto(p, m){
         targets.forEach(x => { x.atk += m.bc.a; x.hp += m.bc.h; hitN.add(x.name); got.set(x, (got.get(x) || 0) + 1); });
       }
       got.forEach((n, x) => addFx(p, x, `+${m.bc.a * n}/+${m.bc.h * n}`));
-      msg = `${m.name} подсилва ${m.bc.beast ? 'всички зверове' : m.bc.all ? 'цялата армия' : [...hitN].join(' и ')}${times > 1 ? ' два пъти (🎺 Глашатай)' : ''}!`;
+      msg = `${m.golden ? 'ЗЛАТНИЯТ ' : ''}${m.name} подсилва ${m.bc.beast ? 'всички зверове' : m.bc.all ? 'цялата армия' : [...hitN].join(' и ')}${m.golden ? ` с +${m.bc.a}/+${m.bc.h}` : ''}${times > 1 ? ' два пъти (🎺 Глашатай)' : ''}!`;
     }
   }
+  return msg;
+}
+// Слага купен миньон в армията и изпълнява Бойния му вик
+function buyInto(p, m){
+  p.board.push(m);
+  let msg = fireBattlecry(p, m);
   // Three copies of the same minion merge into one golden minion
   const same = p.board.filter(x => x.id === m.id && !x.golden).slice(0, 3);
   if (same.length === 3){
@@ -363,6 +368,9 @@ function buyInto(p, m){
     p.board.splice(Math.min(at, p.board.length), 0, g);
     addFx(p, g, '✨');
     msg += (msg ? ' ' : '') + `✨ Три еднакви! ${T[m.id].n} става ЗЛАТЕН!`;
+    // Нямаме „ръка“, затова двойният Боен вик на златния миньон се задейства веднага при сливането
+    const gb = fireBattlecry(p, g);
+    if (gb) msg += ' ' + gb;
     p.pendingDiscover = (p.pendingDiscover || 0) + 1;   // reward: pick 1 of 3 from a higher tier
   }
   return msg;
@@ -377,7 +385,7 @@ function makeGolden(three){
   g.golden = true;
   g.atk = t.a * 2 + three.reduce((s,x) => s + x.atk - t.a, 0);
   g.hp  = t.h * 2 + three.reduce((s,x) => s + x.hp  - t.h, 0);
-  if (g.dr) g.dr = {s:g.dr.s, c:Math.min(g.dr.c * 2, MAXB)};
+  if (g.dr) g.dr = {s:g.dr.s, c:g.dr.c, x:2};   // same number of tokens, but golden with double stats
   if (g.bc) g.bc = {...g.bc, a:g.bc.a * 2, h:g.bc.h * 2};
   if (g.cs) g.cs = {a:g.cs.a * 2};
   if (g.ts) g.ts = {a:g.ts.a * 2, h:g.ts.h * 2};
@@ -436,7 +444,7 @@ function score(m, board, hero){
   let s = m.atk + m.hp;
   if (m.taunt) s += 2;
   if (m.shield) s += m.atk;
-  if (m.dr) s += m.dr.c * (T[m.dr.s].a + T[m.dr.s].h);
+  if (m.dr) s += m.dr.c * (T[m.dr.s].a + T[m.dr.s].h) * (m.dr.x || 1);
   if (m.bc) s += (m.bc.beast ? beastsIn(board) : m.bc.all ? board.length : Math.min(1, board.length)) * (m.bc.a + m.bc.h) * (hero === 'herald' ? 2 : 1);
   s += beastBonus(m, board);
   const c = copiesOf(board, m.id);
@@ -531,7 +539,7 @@ function aiTurn(p){
     say(blunder ? `🙃 Харесва ми как изглежда ${best.emo} ${best.name}. Купувам го (не е най-добрият избор…).`
                 : `🛒 Купувам ${best.emo} ${best.name}: най-висока оценка (${sb} точки).`);
     if (!blunder) beastThought(best, p, say);
-    if (res.includes('✨')) say('✨ Събрах три еднакви – получавам ЗЛАТЕН миньон!');
+    if (res.includes('✨')) say('✨ Събрах три еднакви – получавам ЗЛАТЕН миньон!' + (res.includes('ЗЛАТНИЯТ') ? ' Двойният му Боен вик подсилва армията ми!' : ''));
     botDiscover(p, say);
   }
   // Бутонът на героя с останалото злато
@@ -615,8 +623,8 @@ function simulate(A, B, nameA, nameB, heroA, heroB){
         const aliveAfter = arr.slice(j+1).filter(x => x.hp > 0).length;
         const room = MAXB - out.length - aliveAfter;
         const n = Math.max(0, Math.min(m.dr.c, room));
-        for (let k=0;k<n;k++) out.push(make(m.dr.s));
-        if (n){ msgs.push(`Последен дъх: ${n>1?'появяват се '+n+'× ':'появява се '}${T[m.dr.s].n}!`); if (j < ptr[si]) np += n; }
+        for (let k=0;k<n;k++){ const tk = make(m.dr.s); if (m.dr.x){ tk.golden = true; tk.atk *= m.dr.x; tk.hp *= m.dr.x; } out.push(tk); }
+        if (n){ msgs.push(`Последен дъх: ${n>1?'появяват се '+n+'× ':'появява се '}${m.dr.x ? 'ЗЛАТЕН ' : ''}${T[m.dr.s].n}!`); if (j < ptr[si]) np += n; }
       }
     });
     s[si] = out; ptr[si] = Math.max(0, np);
