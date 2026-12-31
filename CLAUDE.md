@@ -12,9 +12,9 @@ For what's in the game and the current balance numbers, read **HANDOFF.md** firs
 ## Code map (search for these names)
 | Area | Names |
 |---|---|
-| Data | `T` (minion table; `tok:true` = summoned only), `POOL`, `UPCOST`, `MAXT`, `SHOPSZ`, `BUY`, `MAXB`, `START_HP` |
+| Data | `T` (minion table; `tok:true` = summoned only, `tr` = type), `TRIBES` (type names + Bulgarian forms), `POOL`, `UPCOST`, `MAXT`, `SHOPSZ`, `BUY`, `MAXB`, `START_HP` |
 | Difficulty | `DIFF` (0 Лесно / 1 Нормално), `BOT_EDGE`, `EDGE_FROM`; bot mistakes via `blunder` in `aiTurn`; half damage in `finishCombat` |
-| Shared mechanics | `buyInto` (Battlecry + triple merge + sets `pendingDiscover`), `makeGolden`, `copiesOf`, `discoverOptions`, `freezeWorthy` (❄️ freeze rule), beasts: `beastsIn`, `beastBonus`, `turnStart`, `beastStart` |
+| Shared mechanics | `buyInto` (Battlecry + triple merge + sets `pendingDiscover`), `makeGolden`, `copiesOf`, `discoverOptions`, `freezeWorthy` (❄️ freeze rule), types: `tribeIn`, `leadsTribe`, `tribeBonus`, `turnStart`/`tribeTurn`, `tribeStart`, `tribeThought`; Възкръсване (`reborn`) in `cleanup` inside `simulate` |
 | AI | `BOTS` pool (skills `sk`: curve/roll/triples/trim/position; `CURVE`, `pickBots`, `BOT_POOL`), `score` (the bots' "brain"), `aiTurn` (pushes Bulgarian thoughts via `say`), `getHint` (the player's 💡 advisor, same scoring) |
 | Heroes | `HEROES`, `HERO_LIKES`, `applyHero`, `upPrice`, `refreshCost`/`useRefresh`, `powerReady`/`usePower`, `heroStart` (in `simulate`), `botPickHero` |
 | Flow | `newGame` (ends in `G.phase='hero'`) → `act('hero', i)` → `startRound` → player `act(...)` → `endTurn` (bots, pairing, `simulate`) → `play` (frames) → `finishCombat` → results/over |

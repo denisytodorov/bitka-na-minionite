@@ -70,6 +70,8 @@ button.pulse{outline:3px solid var(--green);outline-offset:2px;animation:pulseg 
 .card .emo{font-size:40px;line-height:46px}
 .card .nm{font-size:12px;font-weight:700;line-height:1.15}
 .card .tribe{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:800;color:#3b2400;background:#ffd9a0;border-radius:8px;padding:0 6px;line-height:15px;white-space:nowrap}
+.card .tribe.dragon{background:#ffb4a2;color:#4a0d00}
+.card .tribe.undead{background:#d5dbe6;color:#1e2433}
 .card .tx{font-size:9.5px;color:#e4defa;line-height:1.2;margin-top:2px}
 .card .tier{position:absolute;top:3px;left:6px;font-size:10px;color:var(--gold)}
 .card .price{position:absolute;top:-10px;right:-10px;background:var(--gold);color:#2a1a00;border-radius:12px;padding:2px 7px;font-weight:800;font-size:12px}
@@ -144,7 +146,7 @@ button.ice.on{background:#9fdcff;color:#06324f}
       <li><b>Обнови</b> (1 злато) показва нови миньони. <b>❄️ Замрази</b> (безплатно) пази същите миньони за следващия рунд. <b>Подобри</b> прави така, че да се появяват по-силни миньони (поевтинява всеки рунд).</li>
       <li><b>Фаза „Битка“:</b> миньоните атакуват сами. Загубилият поема щети.</li>
       <li>Умения: <b>Провокация</b> (сива форма на щит: трябва да бъде атакуван пръв), <b>Щит</b> (сияние: спира първия удар),
-        <b>Боен вик</b> (действа при покупка), <b>Последен дъх</b> (действа, когато миньонът умре).</li>
+        <b>Боен вик</b> (действа при покупка), <b>Последен дъх</b> (действа, когато миньонът умре), <b>Възкръсване</b> (миньонът се връща веднъж с 1 живот).</li>
     </ul>
     <p>🤖 <b>Гледай левия панел:</b> всеки противник е малък изкуствен интелект (ИИ). Виждаш стратегията му и какво „мисли“ всеки рунд.</p>
     <p class="center"><b>Избери трудност:</b></p>
@@ -157,48 +159,66 @@ button.ice.on{background:#9fdcff;color:#06324f}
 // ---------- Данни ----------
 const T = {
   // Ниво 1
-  cat:   {n:'Улична котка',   e:'🐱', t:1, a:2, h:1, beast:true},
-  crab:  {n:'Калов рак',      e:'🦀', t:1, a:1, h:3, taunt:true, beast:true},
+  cat:   {n:'Улична котка',   e:'🐱', t:1, a:2, h:1, tr:'beast'},
+  crab:  {n:'Калов рак',      e:'🦀', t:1, a:1, h:3, taunt:true, tr:'beast'},
   beetle:{n:'Светещ бръмбар', e:'🪲', t:1, a:1, h:1, shield:true},
   nest:  {n:'Гнездо',         e:'🪺', t:1, a:1, h:2, dr:{s:'hatch',c:1}},
   squire:{n:'Весел оръженосец',e:'📯', t:1, a:1, h:1, bc:{all:false,a:1,h:1}},
-  hen:   {n:'Златна кокошка', e:'🐓', t:1, a:1, h:2, beast:true, gold:1},
+  hen:   {n:'Златна кокошка', e:'🐓', t:1, a:1, h:2, tr:'beast', gold:1},
+  egg:   {n:'Драконово яйце', e:'🥚', t:1, a:0, h:3, dr:{s:'whelp',c:1}, tr:'dragon'},
+  bone:  {n:'Кокалест войник',e:'🦴', t:1, a:2, h:1, reborn:true, tr:'undead'},
   // Ниво 2
-  boar:  {n:'Железен глиган', e:'🐗', t:2, a:3, h:3, beast:true},
+  boar:  {n:'Железен глиган', e:'🐗', t:2, a:3, h:3, tr:'beast'},
   golem: {n:'Тухлен голем',   e:'🧱', t:2, a:2, h:5, taunt:true},
   pod:   {n:'Шушулка',        e:'🌰', t:2, a:2, h:2, dr:{s:'sprout',c:2}},
-  owl:   {n:'Сова бард',      e:'🦉', t:2, a:2, h:3, bc:{all:false,a:1,h:1}, beast:true},
-  wolf:  {n:'Вълк копиеносец',e:'🐺', t:2, a:4, h:2, beast:true},
+  owl:   {n:'Сова бард',      e:'🦉', t:2, a:2, h:3, bc:{all:false,a:1,h:1}, tr:'beast'},
+  wolf:  {n:'Вълк копиеносец',e:'🐺', t:2, a:4, h:2, tr:'beast'},
   chest: {n:'Сандък с монети', e:'💰', t:2, a:0, h:4, taunt:true, sell:3},
-  tamer: {n:'Звероукротител', e:'🤠', t:2, a:2, h:3, bc:{all:true,beast:true,a:1,h:1}},
+  tamer: {n:'Звероукротител', e:'🤠', t:2, a:2, h:3, bc:{all:true,tr:'beast',a:1,h:1}},
+  fang:  {n:'Зъбат дракон',   e:'🦖', t:2, a:3, h:2, shield:true, tr:'dragon'},
+  vamp:  {n:'Вампир',         e:'🧛', t:2, a:3, h:2, reborn:true, tr:'undead'},
   // Ниво 3
-  bear:  {n:'Мечок рицар',    e:'🐻', t:3, a:4, h:5, taunt:true, beast:true},
-  hawk:  {n:'Огнен ястреб',   e:'🦅', t:3, a:3, h:3, shield:true, beast:true},
+  bear:  {n:'Мечок рицар',    e:'🐻', t:3, a:4, h:5, taunt:true, tr:'beast'},
+  hawk:  {n:'Огнен ястреб',   e:'🦅', t:3, a:3, h:3, shield:true, tr:'beast'},
   queen: {n:'Царица на роя',  e:'👑', t:3, a:3, h:3, dr:{s:'drone',c:2}},
   smith: {n:'Трол ковач',     e:'🔨', t:3, a:2, h:3, bc:{all:true,a:1,h:1}},
-  gator: {n:'Алигатор',       e:'🐊', t:3, a:5, h:4, beast:true},
-  lion:  {n:'Лъв вожд',       e:'🦁', t:3, a:3, h:4, beast:true, cs:{a:1}},
+  gator: {n:'Алигатор',       e:'🐊', t:3, a:5, h:4, tr:'beast'},
+  lion:  {n:'Лъв вожд',       e:'🦁', t:3, a:3, h:4, tr:'beast', cs:{a:1}},
+  neck:  {n:'Дълговрат дракон',e:'🦕', t:3, a:3, h:5, taunt:true, tr:'dragon'},
+  rider: {n:'Драконов ездач', e:'🧝', t:3, a:3, h:3, bc:{all:true,tr:'dragon',a:2,h:1}},
+  grave: {n:'Гробищен страж', e:'🪦', t:3, a:2, h:4, taunt:true, reborn:true, tr:'undead'},
+  necro: {n:'Некромант',     e:'🕯️', t:3, a:3, h:4, bc:{all:true,tr:'undead',a:1,h:2}},
   // Ниво 4
   titan: {n:'Каменен титан',  e:'🗿', t:4, a:4, h:8, taunt:true},
-  drake: {n:'Бурен дракон',   e:'🐉', t:4, a:6, h:5, shield:true},
+  drake: {n:'Бурен дракон',   e:'🐉', t:4, a:6, h:5, shield:true, tr:'dragon'},
+  volcano:{n:'Вулканов дракон',e:'🌋', t:4, a:4, h:5, tr:'dragon', cs:{a:2}},
+  count: {n:'Граф Нощ',       e:'🦇', t:4, a:4, h:4, tr:'undead', grow:{a:1,h:1}},
   chief: {n:'Военен вожд',    e:'🪖', t:4, a:4, h:5, bc:{all:true,a:1,h:1}},
-  toad:  {n:'Блатна жаба',    e:'🐸', t:4, a:4, h:4, dr:{s:'toadlet',c:1}, beast:true},
-  mammoth:{n:'Мамут',         e:'🦣', t:4, a:7, h:7, beast:true},
-  elk:   {n:'Горски елен',    e:'🦌', t:4, a:4, h:4, beast:true, ts:{a:1,h:1}},
+  toad:  {n:'Блатна жаба',    e:'🐸', t:4, a:4, h:4, dr:{s:'toadlet',c:1}, tr:'beast'},
+  mammoth:{n:'Мамут',         e:'🦣', t:4, a:7, h:7, tr:'beast'},
+  elk:   {n:'Горски елен',    e:'🦌', t:4, a:4, h:4, tr:'beast', ts:{a:1,h:1}},
   // Ниво 5
-  wyrm:  {n:'Древен змей',    e:'🐲', t:5, a:7, h:7, taunt:true, shield:true},
-  lich:  {n:'Костен лич',     e:'🧟', t:5, a:5, h:5, dr:{s:'skel',c:3}},
-  kraken:{n:'Кракен',         e:'🦑', t:5, a:10,h:10, beast:true},
-  gorilla:{n:'Сребърна горила',e:'🦍', t:5, a:5, h:6, beast:true, grow:{a:1,h:1}},
-  turtle:{n:'Древна костенурка',e:'🐢', t:5, a:4, h:8, taunt:true, beast:true, drShield:true},
+  wyrm:  {n:'Древен змей',    e:'🐲', t:5, a:7, h:7, taunt:true, shield:true, tr:'dragon'},
+  lich:  {n:'Костен лич',     e:'🧟', t:5, a:5, h:5, dr:{s:'skel',c:3}, tr:'undead'},
+  dk:    {n:'Рицар на смъртта',e:'☠️', t:5, a:6, h:6, taunt:true, reborn:true, tr:'undead'},
+  kraken:{n:'Кракен',         e:'🦑', t:5, a:10,h:10, tr:'beast'},
+  gorilla:{n:'Сребърна горила',e:'🦍', t:5, a:5, h:6, tr:'beast', grow:{a:1,h:1}},
+  turtle:{n:'Древна костенурка',e:'🐢', t:5, a:4, h:8, taunt:true, tr:'beast', drShield:true},
   mage:  {n:'Архимаг',        e:'🧙', t:5, a:4, h:6, bc:{all:false,a:0,h:0,give:true,n:1}},
-  phoenix:{n:'Слънчев феникс',e:'🔥', t:5, a:6, h:6, shield:true, bc:{all:false,a:2,h:2}},
+  phoenix:{n:'Слънчев феникс',e:'🔥', t:5, a:6, h:6, shield:true, bc:{all:false,a:2,h:2}, tr:'dragon'},
   // Призовани (не се продават в магазина)
-  hatch: {n:'Пиленце',        e:'🐣', t:1, a:1, h:1, tok:true, beast:true},
+  hatch: {n:'Пиленце',        e:'🐣', t:1, a:1, h:1, tok:true, tr:'beast'},
   sprout:{n:'Кълн',           e:'🌱', t:1, a:1, h:1, tok:true},
   drone: {n:'Трутен',         e:'🐝', t:1, a:2, h:2, tok:true},
-  toadlet:{n:'Голяма попова лъжичка',e:'🐟', t:1, a:4, h:4, tok:true, beast:true},
-  skel:  {n:'Скелет',         e:'💀', t:1, a:3, h:3, tok:true},
+  toadlet:{n:'Голяма попова лъжичка',e:'🐟', t:1, a:4, h:4, tok:true, tr:'beast'},
+  skel:  {n:'Скелет',         e:'💀', t:1, a:3, h:3, tok:true, tr:'undead'},
+  whelp: {n:'Драконче',       e:'🦎', t:1, a:3, h:2, tok:true, tr:'dragon'},
+};
+// Типове миньони: n = етикет на картата, one = „друг твой …“, pl = множествено, def = с член, cnt = бройна форма („2 звяра“)
+const TRIBES = {
+  beast: {n:'Звяр',     e:'🐾', one:'звяр',     pl:'зверове', def:'зверовете', cnt:'звяра'},
+  dragon:{n:'Дракон',   e:'🐉', one:'дракон',   pl:'дракони', def:'драконите', cnt:'дракона'},
+  undead:{n:'Немъртъв', e:'💀', one:'немъртъв', pl:'немъртви',def:'немъртвите',cnt:'немъртви'},
 };
 const POOL = Object.keys(T).filter(k => !T[k].tok);
 const UPCOST = {1:5, 2:7, 3:8, 4:9};
@@ -266,7 +286,7 @@ function make(id){
   const t = T[id];
   return {id, uid:++uid, name:t.n, emo:t.e, tier:t.t, atk:t.a, hp:t.h,
           taunt:!!t.taunt, shield:!!t.shield, dr:t.dr||null, bc:t.bc||null,
-          beast:!!t.beast, cs:t.cs||null, ts:t.ts||null,
+          tribe:t.tr||null, cs:t.cs||null, ts:t.ts||null, reborn:!!t.reborn,
           gold:t.gold||0, sell:t.sell||0, grow:t.grow||null, drShield:!!t.drShield};
 }
 const clone = m => ({...m});
@@ -275,14 +295,16 @@ function describe(m){
   const p = [];
   if (m.taunt) p.push('<b>Провокация</b>');
   if (m.shield) p.push('<b>Щит</b>');
+  if (m.reborn) p.push('<b>Възкръсване</b> (връща се с 1 живот)');
   if (m.bc && m.bc.give) p.push(`<b>Боен вик:</b> дай Провокация и Щит на ${m.bc.n > 1 ? 'двама приятели' : 'един приятел'}`);
-  else if (m.bc) p.push(`<b>Боен вик:</b> дай на ${m.bc.beast?'другите ти зверове':m.bc.all?'всички останали':'един приятел'} +${m.bc.a}/+${m.bc.h}`);
+  else if (m.bc) p.push(`<b>Боен вик:</b> дай на ${m.bc.tr?'другите ти '+TRIBES[m.bc.tr].pl:m.bc.all?'всички останали':'един приятел'} +${m.bc.a}/+${m.bc.h}`);
   if (m.gold) p.push(`<b>В началото на хода:</b> +${m.gold} злато`);
   if (m.sell) p.push(`Продай за <b>${m.sell} злато</b>`);
-  if (m.grow) p.push(`Когато друг твой звяр умре, получава +${m.grow.a}/+${m.grow.h}`);
+  const kin = m.tribe ? TRIBES[m.tribe] : null;
+  if (m.grow) p.push(`Когато друг твой ${kin.one} умре, получава +${m.grow.a}/+${m.grow.h}`);
   if (m.drShield) p.push('<b>Последен дъх:</b> дай Щит на всички приятели');
-  if (m.cs) p.push(`<b>В началото на битката:</b> другите ти зверове +${m.cs.a} атака`);
-  if (m.ts) p.push(`<b>В началото на хода:</b> другите ти зверове +${m.ts.a}/+${m.ts.h}`);
+  if (m.cs) p.push(`<b>В началото на битката:</b> другите ти ${kin.pl} +${m.cs.a} атака`);
+  if (m.ts) p.push(`<b>В началото на хода:</b> другите ти ${kin.pl} +${m.ts.a}/+${m.ts.h}`);
   if (m.dr) { const k=T[m.dr.s], x=m.dr.x||1; p.push(`<b>Последен дъх:</b> призови ${m.dr.c>1?m.dr.c+'× ':''}${x>1?'ЗЛАТЕН ':''}${k.a*x}/${k.h*x}`); }
   return p.join('. ');
 }
@@ -363,7 +385,7 @@ function fireBattlecry(p, m){
     return msg;
   }
   if (m.bc){
-    const others = p.board.filter(x => x !== m && (!m.bc.beast || x.beast));
+    const others = p.board.filter(x => x !== m && (!m.bc.tr || x.tribe === m.bc.tr));
     if (others.length){
       const times = p.hero === 'herald' ? 2 : 1;   // Глашатай: Бойният вик действа два пъти
       const hitN = new Set(), got = new Map();
@@ -372,7 +394,7 @@ function fireBattlecry(p, m){
         targets.forEach(x => { x.atk += m.bc.a; x.hp += m.bc.h; hitN.add(x.name); got.set(x, (got.get(x) || 0) + 1); });
       }
       got.forEach((n, x) => addFx(p, x, `+${m.bc.a * n}/+${m.bc.h * n}`));
-      msg = `${m.golden ? 'ЗЛАТНИЯТ ' : ''}${m.name} подсилва ${m.bc.beast ? 'всички зверове' : m.bc.all ? 'цялата армия' : [...hitN].join(' и ')}${m.golden ? ` с +${m.bc.a}/+${m.bc.h}` : ''}${times > 1 ? ' два пъти (🎺 Глашатай)' : ''}!`;
+      msg = `${m.golden ? 'ЗЛАТНИЯТ ' : ''}${m.name} подсилва ${m.bc.tr ? 'всички ' + TRIBES[m.bc.tr].pl : m.bc.all ? 'цялата армия' : [...hitN].join(' и ')}${m.golden ? ` с +${m.bc.a}/+${m.bc.h}` : ''}${times > 1 ? ' два пъти (🎺 Глашатай)' : ''}!`;
     }
   }
   return msg;
@@ -419,9 +441,11 @@ function makeGolden(three){
   return g;
 }
 const copiesOf = (board, id) => board.filter(x => x.id === id && !x.golden).length;
-// ---------- Зверове ----------
-const beastsIn = board => board.filter(x => x.beast).length;
-// В началото на хода (Горски елен): другите зверове получават трайно +A/+H. Връща съобщение или ''.
+// ---------- Типове (зверове, дракони, немъртви) ----------
+// Водачите (cs, ts, grow) подсилват миньоните от собствения си тип; Бойният вик с bc.tr – от дадения тип.
+const tribeIn = (board, tr) => tr ? board.filter(x => x.tribe === tr).length : 0;
+const leadsTribe = m => m.cs || m.ts || m.grow ? m.tribe : m.bc && m.bc.tr ? m.bc.tr : null;
+// В началото на хода (Горски елен): другите от типа получават трайно +A/+H. Връща съобщение или ''.
 function turnStart(p){
   const msgs = [];
   const hens = p.board.filter(m => m.gold);
@@ -431,40 +455,48 @@ function turnStart(p){
     hens.forEach(m => addFx(p, m, `+${m.gold} 💰`));
     msgs.push(`🐓 ${hens.length > 1 ? hens.length + '× ' : ''}Златна кокошка ${p.human ? 'ти носи' : 'ми носи'} +${g} злато!`);
   }
-  const b = beastTurn(p);
+  const b = tribeTurn(p);
   if (b) msgs.push(b);
   return msgs.join(' ');
 }
-function beastTurn(p){
+function tribeTurn(p){
   const got = new Map();
-  p.board.filter(m => m.ts).forEach(m => p.board.forEach(x => {
-    if (x === m || !x.beast) return;
+  const leaders = p.board.filter(m => m.ts);
+  leaders.forEach(m => p.board.forEach(x => {
+    if (x === m || x.tribe !== m.tribe) return;
     x.atk += m.ts.a; x.hp += m.ts.h;
     const g = got.get(x) || [0,0]; got.set(x, [g[0] + m.ts.a, g[1] + m.ts.h]);
   }));
   if (!got.size) return '';
   got.forEach(([a,h], x) => addFx(p, x, `+${a}/+${h}`));
-  const src = [...new Set(p.board.filter(m => m.ts).map(m => m.emo + ' ' + m.name))].join(' и ');
-  return `${src}: ${p.human ? 'твоите' : 'моите'} ${got.size} ${got.size === 1 ? 'звяр расте' : 'звяра растат'}!`;
+  const src = [...new Set(leaders.map(m => m.emo + ' ' + m.name))].join(' и ');
+  const tr = TRIBES[leaders[0].tribe];
+  return got.size === 1 ? `${src}: ${p.human ? 'твоят' : 'моят'} ${tr.one} расте!`
+                        : `${src}: ${p.human ? 'твоите' : 'моите'} ${got.size} ${tr.cnt} растат!`;
 }
-// В началото на битката (Лъв вожд): другите зверове получават +A атака
-function beastStart(arr, name){
+// В началото на битката (Лъв вожд, Вулканов дракон): другите от типа получават +A атака
+function tribeStart(arr, name){
   const leaders = arr.filter(m => m.cs);
-  if (!leaders.length) return [];
-  let n = 0;
-  leaders.forEach(m => arr.forEach(x => { if (x !== m && x.beast){ x.atk += m.cs.a; n++; } }));
-  if (!n) return [];
-  const owner = name === 'Ти' ? 'твоите зверове' : name === 'Твоят призрак' ? 'зверовете на твоя призрак' : 'зверовете на ' + name;
-  return [`🦁 ${leaders.length > 1 ? leaders.length + '× ' : ''}Лъв вожд: ${owner} получават още атака!`];
+  const msgs = [];
+  [...new Set(leaders.map(m => m.id))].forEach(id => {
+    const ls = leaders.filter(m => m.id === id), tr = TRIBES[ls[0].tribe];
+    let n = 0;
+    ls.forEach(m => arr.forEach(x => { if (x !== m && x.tribe === m.tribe){ x.atk += m.cs.a; n++; } }));
+    if (!n) return;
+    const owner = name === 'Ти' ? 'твоите ' + tr.pl : name === 'Твоят призрак' ? tr.def + ' на твоя призрак' : tr.def + ' на ' + name;
+    msgs.push(`${ls[0].emo} ${ls.length > 1 ? ls.length + '× ' : ''}${ls[0].name}: ${owner} получават още атака!`);
+  });
+  return msgs;
 }
-// Колко точки струва синергията със зверовете (за оценката на ИИ)
-function beastBonus(m, board){
+// Колко точки струва синергията с типа (за оценката на ИИ)
+function tribeBonus(m, board){
   const others = board.filter(x => x !== m);
+  const kin = tribeIn(others, m.tribe);
   let s = 0;
-  if (m.cs) s += beastsIn(others) * m.cs.a * 1.5;
-  if (m.ts) s += beastsIn(others) * (m.ts.a + m.ts.h) * 1.5;
-  if (m.grow) s += beastsIn(others) * 2;
-  if (m.beast) others.forEach(x => { if (x.cs) s += x.cs.a * 1.5; if (x.ts) s += (x.ts.a + x.ts.h) * 1.5; if (x.grow) s += 2; });
+  if (m.cs) s += kin * m.cs.a * 1.5;
+  if (m.ts) s += kin * (m.ts.a + m.ts.h) * 1.5;
+  if (m.grow) s += kin * 2;
+  if (m.tribe) others.forEach(x => { if (x.tribe !== m.tribe) return; if (x.cs) s += x.cs.a * 1.5; if (x.ts) s += (x.ts.a + x.ts.h) * 1.5; if (x.grow) s += 2; });
   return Math.round(s);
 }
 
@@ -475,7 +507,7 @@ function freezeWorthy(p, shop){
   const triple = shop.find(m => copiesOf(p.board, m.id) === 2);
   if (triple) return {m: triple, why: 'triple'};
   if (!p.board.length) return null;
-  const top = Math.max(...p.board.map(x => score(x, [], p.hero) + beastBonus(x, p.board)));
+  const top = Math.max(...p.board.map(x => score(x, [], p.hero) + tribeBonus(x, p.board)));
   const best = [...shop].sort((x,y) => sc(y) - sc(x))[0];
   return best && sc(best) > top + 3 ? {m: best, why: 'strong'} : null;
 }
@@ -487,11 +519,12 @@ function score(m, board, hero){
   if (m.shield) s += m.atk;
   if (m.dr) s += m.dr.c * (T[m.dr.s].a + T[m.dr.s].h) * (m.dr.x || 1);
   if (m.bc && m.bc.give) s += Math.min(m.bc.n, board.length) * 6 * (hero === 'herald' ? 2 : 1);
-  else if (m.bc) s += (m.bc.beast ? beastsIn(board) : m.bc.all ? board.length : Math.min(1, board.length)) * (m.bc.a + m.bc.h) * (hero === 'herald' ? 2 : 1);
+  else if (m.bc) s += (m.bc.tr ? tribeIn(board, m.bc.tr) : m.bc.all ? board.length : Math.min(1, board.length)) * (m.bc.a + m.bc.h) * (hero === 'herald' ? 2 : 1);
   if (m.gold) s += m.gold * Math.max(0, 10 - (G ? G.round : 1));   // gold early is worth a lot, late not much
   if (m.sell) s += (m.sell - 1) * 2;
   if (m.drShield) s += board.length * 2;
-  s += beastBonus(m, board);
+  if (m.reborn) s += T[m.id].a * (m.golden ? 2 : 1) + 1;   // comes back once with base attack and 1 health
+  s += tribeBonus(m, board);
   const c = copiesOf(board, m.id);
   if (c === 2) s += 8; else if (c === 1) s += 2;   // close to a golden triple
   return s;
@@ -502,7 +535,7 @@ function aiTurn(p){
   const sk = p.sk || {};
   // Ловецът на тройки цени двойките още повече
   const sc = m => { const c = copiesOf(p.board, m.id); return score(m, p.board, p.hero) + (sk.triples ? (c === 2 ? 10 : c === 1 ? 4 : 0) : 0); };
-  const keep = x => score(x,[],p.hero) + beastBonus(x, p.board);
+  const keep = x => score(x,[],p.hero) + tribeBonus(x, p.board);
   const weakestOf = () => [...p.board].sort((x,y) => keep(x) - keep(y))[0];
   if (p.luckNow) say(`🍀 Късметлия: загубих миналия рунд, затова получавам +${p.luckNow} злато.`);
   if (p.turnMsg) say(p.turnMsg);
@@ -587,7 +620,7 @@ function aiTurn(p){
     const res = buyInto(p, best);
     say(blunder ? `🙃 Харесва ми как изглежда ${best.emo} ${best.name}. Купувам (не е най-добрият избор…).`
                 : `🛒 Купувам ${best.emo} ${best.name}: най-висока оценка (${sb} точки).`);
-    if (!blunder) beastThought(best, p, say);
+    if (!blunder) tribeThought(best, p, say);
     if (res.includes('✨')) say('✨ Събрах три еднакви – получавам ЗЛАТЕН миньон!' + (res.includes('ЗЛАТНИЯТ') ? ' Двойният му Боен вик подсилва армията ми!' : ''));
     botDiscover(p, say);
   }
@@ -603,21 +636,23 @@ function aiTurn(p){
     if (f){ p.frozen = shop; say(`❄️ Замразявам магазина: ${f.m.emo} ${f.m.name} ${f.why === 'triple' ? 'ще ми даде тройка' : 'ще подсили армията ми'}. Ще купя следващия рунд.`); }
   }
   if (sk.position){
-    // Провокация отпред, после Последен дъх (умират рано и призовават), после най-силните атакуващи
-    const rank = m => (m.taunt ? 0 : m.dr ? 1 : 2);
+    // Провокация отпред, после Последен дъх и Възкръсване (умират рано и се връщат), после най-силните атакуващи
+    const rank = m => (m.taunt ? 0 : m.dr || m.reborn ? 1 : 2);
     p.board.sort((x,y) => rank(x) - rank(y) || y.atk - x.atk);
-    if (p.board.length > 2) say('📐 Подреждам: Провокация отпред, после Последен дъх, после най-силните.');
+    if (p.board.length > 2) say('📐 Подреждам: Провокация отпред, после Последен дъх и Възкръсване, после най-силните.');
   } else {
     // Миньоните с Провокация отиват отпред, за да пазят останалите
     p.board.sort((x,y) => (y.taunt?1:0) - (x.taunt?1:0));
   }
   p.thoughts = th;
 }
-// Обяснява покупка заради зверовете
-function beastThought(m, p, say){
-  const n = beastsIn(p.board.filter(x => x !== m));
-  if ((m.cs || m.ts || m.grow || (m.bc && m.bc.beast)) && n >= 2) say(`🐾 ${m.name} подсилва зверовете, а аз имам още ${n}.`);
-  else if (m.beast && p.board.some(x => x !== m && (x.cs || x.ts || x.grow))) say(`🐾 ${m.name} е звяр, а водачите ми подсилват зверовете.`);
+// Обяснява покупка заради типа (зверове, дракони, немъртви) или Възкръсване
+function tribeThought(m, p, say){
+  const lead = leadsTribe(m), others = p.board.filter(x => x !== m);
+  const n = tribeIn(others, lead);
+  if (lead && n >= 2){ const tr = TRIBES[lead]; say(`${tr.e} ${m.name} подсилва ${tr.def}, а аз имам още ${n}.`); return; }
+  if (m.tribe && others.some(x => leadsTribe(x) === m.tribe)){ const tr = TRIBES[m.tribe]; say(`${tr.e} ${m.name} е ${tr.one}, а водачите ми подсилват ${tr.def}.`); return; }
+  if (m.reborn) say(`👻 ${m.name} има Възкръсване: ще се бие два пъти.`);
 }
 function botDiscover(p, say){
   while (p.pendingDiscover > 0){
@@ -647,7 +682,7 @@ function simulate(A, B, nameA, nameB, heroA, heroB){
   const names = [nameA, nameB];
   const fx = {};
   const before = new Map([...s[0], ...s[1]].map(m => [m, {a:m.atk, h:m.hp, sh:m.shield}]));
-  const heroMsgs = [...heroStart(s[0], heroA, nameA), ...beastStart(s[0], nameA), ...heroStart(s[1], heroB, nameB), ...beastStart(s[1], nameB)];
+  const heroMsgs = [...heroStart(s[0], heroA, nameA), ...tribeStart(s[0], nameA), ...heroStart(s[1], heroB, nameB), ...tribeStart(s[1], nameB)];
   before.forEach((b, m) => {
     const da = m.atk - b.a, dh = m.hp - b.h;
     const t = (!b.sh && m.shield ? '🛡️' : '') + (dh > 0 ? `+${da}/+${dh}` : da > 0 ? `+${da} ⚔️` : '');
@@ -664,13 +699,21 @@ function simulate(A, B, nameA, nameB, heroA, heroB){
   };
   const cleanup = (si, msgs, fxc) => {
     const arr = s[si], out = []; let np = ptr[si];
-    let beastDeaths = 0, shieldAll = false;
+    const deaths = {}; let shieldAll = false;
     arr.forEach((m, j) => {
       if (m.hp > 0){ out.push(m); return; }
       msgs.push(`${m.name} умира.`);
       if (j < ptr[si]) np--;
-      if (m.beast) beastDeaths++;
+      if (m.tribe) deaths[m.tribe] = (deaths[m.tribe] || 0) + 1;
       if (m.drShield) shieldAll = true;
+      // Възкръсване: връща се веднъж на същото място с основната си атака и 1 живот
+      if (m.reborn){
+        const r = m.golden ? makeGolden([make(m.id), make(m.id), make(m.id)]) : make(m.id);
+        r.hp = 1; r.reborn = false;
+        out.push(r); fxc[r.uid] = '👻';
+        msgs.push(`👻 ${m.golden ? 'ЗЛАТНИЯТ ' : ''}${m.name} възкръсва с 1 живот!`);
+        if (j < ptr[si]) np++;
+      }
       if (m.dr){
         const aliveAfter = arr.slice(j+1).filter(x => x.hp > 0).length;
         const room = MAXB - out.length - aliveAfter;
@@ -679,11 +722,12 @@ function simulate(A, B, nameA, nameB, heroA, heroB){
         if (n){ msgs.push(`Последен дъх: ${n>1?'появяват се '+n+'× ':'появява се '}${m.dr.x ? 'ЗЛАТЕН ' : ''}${T[m.dr.s].n}!`); if (j < ptr[si]) np += n; }
       }
     });
-    // Сребърна горила: расте, когато друг звяр умре
-    if (beastDeaths) out.filter(x => x.grow).forEach(g => {
-      g.atk += g.grow.a * beastDeaths; g.hp += g.grow.h * beastDeaths;
-      fxc[g.uid] = `+${g.grow.a * beastDeaths}/+${g.grow.h * beastDeaths}`;
-      msgs.push(`🦍 ${g.name} побеснява: +${g.grow.a * beastDeaths}/+${g.grow.h * beastDeaths}!`);
+    // Сребърна горила, Граф Нощ: растат, когато друг от техния тип умре
+    out.filter(x => x.grow && deaths[x.tribe]).forEach(g => {
+      const d = deaths[g.tribe];
+      g.atk += g.grow.a * d; g.hp += g.grow.h * d;
+      fxc[g.uid] = `+${g.grow.a * d}/+${g.grow.h * d}`;
+      msgs.push(`${g.emo} ${g.name} ${g.tribe === 'beast' ? 'побеснява' : 'се подсилва'}: +${g.grow.a * d}/+${g.grow.h * d}!`);
     });
     // Древна костенурка: Щит за всички приятели
     if (shieldAll){
@@ -831,17 +875,18 @@ function getHint(){
     return {text:'💰 Търговец: магазинът е слаб, а имаш безплатно обновяване. Обнови!', act:'refresh'};
   if (best && p.gold >= BUY){
     if (p.board.length >= MAXB){
-      const keep = x => score(x,[],p.hero) + beastBonus(x, p.board);
+      const keep = x => score(x,[],p.hero) + tribeBonus(x, p.board);
       const weakest = [...p.board].sort((x,y) => keep(x) - keep(y))[0];
       if (sc(best) > keep(weakest) + 2)
         return {text:`Армията е пълна. Продай ${weakest.emo} ${weakest.name} (най-слабият ти миньон), после купи ${best.emo} ${best.name}.`, sell:p.board.indexOf(weakest)};
     } else {
       if (canUp && (p.gold - p.upCost >= BUY || p.upCost <= 2))
         return {text:`Първо подобри магазина за ${p.upCost} злато. Ще ти остане и за миньон, а ще започнат да излизат по-силни карти.`, act:'upgrade'};
-      const nb = beastsIn(p.board);
+      const lead = leadsTribe(best), nb = tribeIn(p.board, lead), lt = TRIBES[lead], kt = TRIBES[best.tribe];
       const why = copiesOf(p.board, best.id) === 2 ? 'ще събереш три еднакви и ще получиш ЗЛАТЕН миньон! ✨'
-                : (best.cs || best.ts || (best.bc && best.bc.beast)) && nb >= 2 ? `подсилва зверовете, а ти имаш ${nb}! 🐾`
-                : best.beast && beastBonus(best, p.board) > 0 ? 'звяр е, а твоите водачи подсилват зверовете! 🐾'
+                : lead && nb >= 2 ? `подсилва ${lt.def}, а ти имаш ${nb}! ${lt.e}`
+                : kt && tribeBonus(best, p.board) > 0 ? `${kt.one} е, а твоите водачи подсилват ${kt.def}! ${kt.e}`
+                : best.reborn ? 'има Възкръсване: ще се бие два пъти! 👻'
                 : `има най-висока оценка: ${sc(best)} точки (атака + живот + бонус за умения).`;
       return {text:`Купи ${best.emo} ${best.name} – ${why}`, idx:bestI};
     }
@@ -1017,7 +1062,7 @@ function cardHTML(m, o={}){
     <div class="tier">${m.golden ? '✨ ' : ''}${'★'.repeat(m.tier)}</div>
     ${o.price ? `<div class="price">${o.price}💰</div>` : ''}
     ${o.copies ? `<div class="copies" title="Събери 3 еднакви за ЗЛАТЕН миньон">имаш ${o.copies}/3</div>` : ''}
-    <div class="emo">${m.emo}</div><div class="nm">${m.name}</div><div class="tx">${describe(m)}</div>${m.beast ? '<div class="tribe">🐾 Звяр</div>' : ''}
+    <div class="emo">${m.emo}</div><div class="nm">${m.name}</div><div class="tx">${describe(m)}</div>${m.tribe ? `<div class="tribe ${m.tribe}">${TRIBES[m.tribe].n}</div>` : ''}
     <div class="stat a">${m.atk}</div><div class="stat h ${hurt?'dmg':''}">${hp}</div>${hit}${o.fx ? `<div class="buffpop">${o.fx}</div>` : ''}</div>`;
 }
 const gems = (n, max) => Array.from({length:max}, (_,k) => `<span class="gem ${k<n?'':'off'}"></span>`).join('');
