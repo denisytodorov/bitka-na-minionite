@@ -97,6 +97,17 @@ button.gold{background:var(--gold);color:#2a1a00}
 .btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
 .battlemsg{text-align:center;font-size:21px;font-weight:700;min-height:28px;margin:10px 0}
 .vs{display:flex;justify-content:center;align-items:center;gap:10px;font-weight:700}
+/* Fight ending: the winners fly at the loser's portrait */
+.portrait{position:relative;display:inline-flex;align-items:center;gap:10px;padding:2px 16px;border-radius:999px;background:#ffffff10;border:1px solid #ffffff22;font-size:18px}
+.portrait.hurt{border-color:#ff5a5a;box-shadow:0 0 18px #ff3b3b88}
+.portrait .php{transition:color .3s}
+.portrait.hurt .php{color:#ff8a8a}
+.dmgpop{position:absolute;left:50%;top:50%;font-size:46px;font-weight:900;color:#fff;white-space:nowrap;pointer-events:none;z-index:6;text-shadow:0 0 12px #e00,0 0 4px #000,0 0 4px #000;animation:dmgpop 1.4s ease-out both}
+@keyframes dmgpop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}18%{opacity:1;transform:translate(-50%,-90%) scale(1.4)}70%{opacity:1;transform:translate(-50%,-130%) scale(1)}100%{opacity:0;transform:translate(-50%,-170%) scale(1)}}
+#pY .dmgpop{animation-name:dmgdown}   /* the top portrait: the number drops into the empty row below */
+@keyframes dmgdown{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}18%{opacity:1;transform:translate(-50%,10%) scale(1.4)}70%{opacity:1;transform:translate(-50%,50%) scale(1)}100%{opacity:0;transform:translate(-50%,90%) scale(1)}}
+.pboom{position:absolute;left:50%;top:50%;font-size:52px;pointer-events:none;z-index:5;animation:pboom .45s ease-out both}
+@keyframes pboom{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}30%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.6)}}
 .results{font-size:18px;line-height:1.8;background:#0003;border-radius:12px;padding:12px 16px}
 .big{font-size:40px;text-align:center;margin:20px 0 6px}
 .center{text-align:center}
@@ -817,7 +828,7 @@ function endTurn(){
     return {x, y, r};
   });
   G.cur = G.fights.find(f => f.x.human);
-  G.phase = 'combat'; G.frame = 0; G.animated = -1;
+  G.phase = 'combat'; G.frame = 0; G.animated = -1; G.finale = false;
   render(); play();
 }
 
@@ -825,23 +836,78 @@ function play(){
   clearTimeout(G.timer);
   if (G.phase !== 'combat') return;
   const fr = G.cur.r.frames;
-  if (G.frame >= fr.length - 1){ G.timer = setTimeout(finishCombat, 1200); return; }
+  if (G.frame >= fr.length - 1){ G.timer = setTimeout(finale, G.fast ? 300 : 700); return; }
   const f0 = fr[G.frame], big = f0.fx && !f0.quick;   // quick = a small mid-fight buff
   const wait = G.fast ? (big ? 700 : f0.fx ? 400 : 240) : big ? 1600 : (f0.hits || f0.fx) ? 850 : 600;
   G.timer = setTimeout(() => { G.frame++; renderMain(); play(); }, wait);
 }
 
+// Damage from one fight: winner's tier + its surviving minions' tiers (null on a tie)
+function fightDamage({x, y, r}){
+  if (r.win === -1) return null;
+  const W = r.win === 0 ? x : y, L = r.win === 0 ? y : x;
+  const full = W.tier + r.left[r.win].reduce((s,m) => s + m.tier, 0);
+  const halved = !!L.human && DIFF === 0;           // On Easy the player takes half damage
+  return {W, L, full, halved, dmg: L.ghost ? 0 : halved ? Math.ceil(full / 2) : full};
+}
+
+// End of the player's fight: each surviving winner flies at the loser's portrait,
+// a big damage number pops up and the health counts down. Then the results.
+function finale(){
+  clearTimeout(G.timer);
+  if (G.phase !== 'combat') return;
+  G.finale = true;
+  const d = fightDamage(G.cur), main = $('#main');
+  const hold = ms => { G.timer = setTimeout(finishCombat, ms); };
+  if (!d || !d.dmg){ hold(G.fast ? 500 : 1000); return; }
+  const winTop = d.W === G.cur.y;                        // the top row is the opponent (y)
+  const rows = main.querySelectorAll('.row');
+  const cards = [...(rows[winTop ? 0 : 1]?.querySelectorAll('.card') || [])];
+  const P = main.querySelector(winTop ? '#pX' : '#pY');
+  if (!P || !P.animate){ hold(1000); return; }
+  const fly = G.fast ? 300 : 600, gap = cards.length ? Math.min(G.fast ? 120 : 280, (G.fast ? 700 : 1400) / cards.length) : 0;
+  const pr = P.getBoundingClientRect();
+  const hitP = () => {
+    const b = document.createElement('div'); b.className = 'pboom'; b.textContent = '💥'; P.appendChild(b);
+    P.animate([{transform:'none'},{transform:'translateX(-8px) rotate(-3deg)'},{transform:'translateX(7px) rotate(2deg)'},{transform:'translateX(-4px)'},{transform:'none'}], {duration: 300});
+  };
+  cards.forEach((c, i) => {
+    const r = c.getBoundingClientRect(), z = zoomOf(c);
+    const dx = (pr.left + pr.width/2 - r.left - r.width/2) / z * 0.9, dy = (pr.top + pr.height/2 - r.top - r.height/2) / z * 0.9;
+    c.style.zIndex = 4;
+    c.animate([
+      {transform: 'none'},
+      {transform: `translate(${-dx*0.06}px, ${-dy*0.06}px) scale(1.08)`, offset: 0.25},
+      {transform: `translate(${dx}px, ${dy}px) scale(.6)`, offset: 0.55},
+      {transform: 'none'}
+    ], {duration: fly, delay: i * gap, easing: 'ease-in-out'});
+    setTimeout(() => { if (G.finale) hitP(); }, i * gap + fly * 0.55);
+  });
+  // The big number and the health count-down, after the last minion lands
+  const landed = (cards.length ? (cards.length - 1) * gap + fly * 0.55 : 0) + 120;
+  setTimeout(() => {
+    if (!G.finale) return;
+    if (!cards.length) hitP();
+    P.classList.add('hurt');
+    const pop = document.createElement('div'); pop.className = 'dmgpop'; pop.textContent = `-${d.dmg} 💔`; P.appendChild(pop);
+    const hp = P.querySelector('.php'), from = d.L.hp, steps = Math.min(d.dmg, 12);
+    for (let k = 1; k <= steps; k++) setTimeout(() => { if (G.finale && hp) hp.textContent = '❤️ ' + Math.max(0, from - Math.round(d.dmg * k / steps)); }, k * (G.fast ? 30 : 60));
+    const msg = main.querySelector('.battlemsg');
+    if (msg) msg.textContent = `💥 ${d.L.human ? 'Ти поемаш' : d.L.name + ' поема'} ${d.dmg} ${dmgWord(d.dmg)}!`;
+  }, landed);
+  hold(landed + (G.fast ? 900 : 1700));
+}
+
 function finishCombat(){
   if (G.phase !== 'combat') return;
   clearTimeout(G.timer);
+  G.finale = false;
   const lines = [];
-  G.fights.forEach(({x,y,r}) => {
-    if (r.win === -1){ lines.push(`🤝 ${x.name} и ${y.name} завършиха наравно. Без щети.`); return; }
-    const W = r.win === 0 ? x : y, L = r.win === 0 ? y : x;
-    const full = W.tier + r.left[r.win].reduce((s,m) => s + m.tier, 0);
+  G.fights.forEach(f => {
+    const {x, y} = f, d = fightDamage(f);
+    if (!d){ lines.push(`🤝 ${x.name} и ${y.name} завършиха наравно. Без щети.`); return; }
+    const {W, L, full, halved, dmg} = d;
     if (L.ghost){ lines.push(`🏆 ${W.name} победи ${L.name}.`); return; }
-    const halved = L.human && DIFF === 0;           // On Easy the player takes half damage
-    const dmg = halved ? Math.ceil(full / 2) : full;
     L.hp -= dmg;
     const why = `<span style="color:var(--muted)">(${W.tier} за нивото на магазина + ${full - W.tier} за оцелелите миньони${halved ? ', наполовина на „Лесно“' : ''})</span>`;
     if (W.human) lines.push(`🏆 Ти победи ${L.name}. ${L.name} поема <b>${dmg}</b> ${dmgWord(dmg)} ${why}.`);
@@ -911,7 +977,7 @@ function act(a, i, j){
   if (a === 'again'){ newGame(); return; }
   if (a === 'next'){ startRound(); return; }
   if (a === 'fast'){ G.fast = !G.fast; renderMain(); return; }
-  if (a === 'skip'){ G.frame = G.cur.r.frames.length - 1; renderMain(); play(); return; }
+  if (a === 'skip'){ if (G.finale){ finishCombat(); return; } G.frame = G.cur.r.frames.length - 1; renderMain(); play(); return; }
   if (a === 'hero' && G.phase === 'hero'){
     const h = HEROES[G.heroOpts[i]];
     applyHero(p, G.heroOpts[i]);
@@ -1157,11 +1223,11 @@ function renderMain(){
     const f = G.cur.r.frames[G.frame], y = G.cur.y;
     const o = {atk:f.atk, tgt:f.tgt, hits:f.hits, fxMap:f.fx};
     m.innerHTML = `
-      <div class="vs"><span>${y.emo} ${y.name}</span><span style="color:var(--muted)">${y.ghost ? '' : '❤️ '+y.hp}</span></div>
+      <div class="vs"><span class="portrait" id="pY">${y.emo} ${y.name}${y.ghost ? '' : `<span class="php">❤️ ${Math.max(0,y.hp)}</span>`}</span></div>
       <div class="row">${f.b.length ? f.b.map(c=>cardHTML(c,o)).join('') : '<div class="empty">Не са останали миньони</div>'}</div>
       <div class="battlemsg">${f.msg}</div>
       <div class="row">${f.a.length ? f.a.map(c=>cardHTML(c,o)).join('') : '<div class="empty">Не са останали миньони</div>'}</div>
-      <div class="vs" style="margin-top:8px"><span>🧑 Ти</span></div>
+      <div class="vs" style="margin-top:8px"><span class="portrait" id="pX">🧑 Ти<span class="php">❤️ ${Math.max(0,p.hp)}</span></span></div>
       <div class="btns"><button data-act="fast">${G.fast?'🐢 Нормална скорост':'⏩ По-бързо'}</button><button data-act="skip">⏭️ Към резултата</button></div>`;
     fitRows();
     if (f.hits && G.animated !== G.frame){ G.animated = G.frame; animateHit(f); }
