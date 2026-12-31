@@ -438,7 +438,7 @@ function fireBattlecry(p, m){
       const pool = p.board.filter(x => x !== m && !x.shield && x.tribe === m.bc.tr).sort((a,b) => b.atk - a.atk).slice(0, m.bc.n || 1);
       pool.forEach(x => { x.shield = true; got.push(x); addFx(p, x, '🛡️'); });
     }
-    if (got.length) msg = `${m.golden ? 'ЗЛАТНИЯТ ' : ''}${m.name} дава Щит на ${got.map(x => x.name).join(' и ')}!`;
+    if (got.length) msg = `${m.golden ? '✨ ' : ''}${m.name} дава Щит на ${got.map(x => x.name).join(' и ')}!`;
     return msg;
   }
   if (m.bc){
@@ -839,7 +839,7 @@ function simulate(A, B, nameA, nameB, heroA, heroB){
         const diggers = arr.filter(x => x !== m && x.hp > 0 && x.rebornBuff && x.tribe === m.tribe);
         diggers.forEach(d => { r.atk += d.rebornBuff.a; r.hp += d.rebornBuff.h; });
         out.push(r); fxc[r.uid] = '👻';
-        msgs.push(`👻 ${m.golden ? 'ЗЛАТНИЯТ ' : ''}${m.name} възкръсва с ${r.hp} живот!${diggers.map(d => ` (${d.emo} ${d.name}: +${d.rebornBuff.a}/+${d.rebornBuff.h})`).join('')}`);
+        msgs.push(`👻 ${m.golden ? '✨ ' : ''}${m.name} възкръсва с ${r.hp} ${r.hp === 1 ? 'живот' : 'живота'}!${diggers.map(d => ` (${d.emo} ${d.name}: +${d.rebornBuff.a}/+${d.rebornBuff.h})`).join('')}`);
         if (j < ptr[si]) np++;
       }
       if (m.dr){
@@ -892,7 +892,8 @@ function simulate(A, B, nameA, nameB, heroA, heroB){
     const msg = `${att.emo} ${att.name} атакува ${tgt.emo} ${tgt.name}`;
     snap(msg, {atk:att.uid, tgt:tgt.uid});
     const hits = {};
-    hit(tgt, att.atk, hits); hit(att, tgt.atk, hits);
+    const aAtk = att.atk, tAtk = tgt.atk;   // Ярост: the hit back uses the attack from before the Shield broke
+    hit(tgt, aAtk, hits); hit(att, tAtk, hits);
     snap(msg, {atk:att.uid, tgt:tgt.uid, hits});
     ptr[side] = found + 1;
     const msgs = [];

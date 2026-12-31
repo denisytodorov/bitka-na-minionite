@@ -220,6 +220,31 @@ const typeCount = tr => inGame(`POOL.filter(k => (T[k].tr || null) === ${JSON.st
 check('dragons: 16 in the shop', () => eq(typeCount('dragon'), 16));
 check('undead: 15 in the shop', () => eq(typeCount('undead'), 15));
 check('beasts: 16 in the shop', () => eq(typeCount('beast'), 16));
+check('A defending Ярост dragon hits back with its attack from before the break', () => {
+  const r = inGame(`(() => { const bad = []; for (let i = 0; i < 200; i++){
+      const r = simulate(tboard([{a:3,h:2}]), tboard([{a:1,h:1,shield:true,brk:5,tr:'dragon'}]), 'Ти', 'Сврака');
+      const f = r.frames.find(f => f.b.length && !f.b[0].shield);
+      const hp = f.a.length ? f.a[0].hp : 0; if (hp !== 1) bad.push(hp); } return bad.slice(0, 5); })()`);
+  eq(r, []);
+});
+check('Reborn line: "1 живот", "3 живота", and no "ЗЛАТНИЯТ" before a name', () => {
+  const r = inGame(`(() => { const out = [];
+    [[{a:1,h:1,reborn:true,tr:'undead'}], ['digger', {a:1,h:1,reborn:true,tr:'undead'}]].forEach(defs => {
+      const r = simulate(tboard(defs), tboard([{a:1,h:100,taunt:true}]), 'Ти', 'Сврака');
+      out.push((r.frames.find(f => /възкръсва/.test(f.msg)) || {}).msg); });
+    const g = makeGolden([make('shade'), make('shade'), make('shade')]);
+    const r2 = simulate([g], tboard([{a:50,h:100}]), 'Ти', 'Сврака');
+    out.push((r2.frames.find(f => /възкръсва/.test(f.msg)) || {}).msg);
+    return out; })()`);
+  assert(/възкръсва с 1 живот!/.test(r[0]), r[0]);
+  assert(/възкръсва с 3 живота!/.test(r[1]), r[1]);
+  assert(r[2] && !/ЗЛАТНИЯТ/.test(r[2]), r[2]);
+});
+check('Golden Хала message has no "ЗЛАТНИЯТ"', () => {
+  const r = inGame(`(() => { const g = makeGolden([make('hala'), make('hala'), make('hala')]);
+    const p = fakeP([tmake({a:2,h:2,tr:'dragon'}), g]); return fireBattlecry(p, g) || ''; })()`);
+  assert(/дава Щит на/.test(r) && !/ЗЛАТНИЯТ/.test(r), r);
+});
 check('typeless: 20 in the shop, 67 in all', () => eq([typeCount(null), inGame('POOL.length')], [20, 67]));
 check('big bodies removed; crab, hawk and turtle are typeless', () => {
   eq(inGame(`[T.mammoth, T.kraken, T.gator, T.titan].map(x => x === undefined)`), [true, true, true, true]);
