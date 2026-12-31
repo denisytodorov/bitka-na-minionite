@@ -179,6 +179,8 @@ const T = {
   spark: {n:'Искрица',        e:'⚡', t:1, a:1, h:1, shield:true, brk:2, tr:'dragon'},
   stardrake:{n:'Звездно драконче',e:'🌟', t:1, a:1, h:2, shield:true, tr:'dragon'},
   bone:  {n:'Кокалест войник',e:'🦴', t:1, a:2, h:1, reborn:true, tr:'undead'},
+  rat:   {n:'Чумав плъх',     e:'🐀', t:1, a:1, h:2, drBuff:{a:1,h:0}, tr:'undead'},
+  spider:{n:'Пепелив паяк',    e:'🕸️', t:1, a:1, h:1, taunt:true, reborn:true, tr:'undead'},
   // Ниво 2
   boar:  {n:'Железен глиган', e:'🐗', t:2, a:3, h:3, tr:'beast'},
   golem: {n:'Тухлен голем',   e:'🧱', t:2, a:2, h:5, taunt:true},
@@ -191,6 +193,8 @@ const T = {
   hala:  {n:'Хала',           e:'🌪️', t:2, a:2, h:3, bc:{shield:true,tr:'dragon',a:0,h:0,n:1}, tr:'dragon'},
   icedrake:{n:'Леден дракон', e:'🧊', t:2, a:2, h:2, shield:true, taunt:true, tr:'dragon'},
   vamp:  {n:'Вампир',         e:'🧛', t:2, a:3, h:2, reborn:true, tr:'undead'},
+  wisp:  {n:'Блуждаещ дух',   e:'👻', t:2, a:2, h:3, reborn:true, tr:'undead'},
+  digger:{n:'Гробокопач',      e:'⚰️', t:2, a:2, h:3, rebornBuff:{a:2,h:2}, tr:'undead'},
   // Ниво 3
   bear:  {n:'Мечок рицар',    e:'🐻', t:3, a:4, h:5, taunt:true, tr:'beast'},
   hawk:  {n:'Огнен ястреб',   e:'🦅', t:3, a:3, h:3, shield:true, tr:'beast'},
@@ -203,6 +207,8 @@ const T = {
   thunder:{n:'Гръмотевичен дракон',e:'🌩️', t:3, a:3, h:3, shield:true, brk:3, tr:'dragon'},
   rider: {n:'Драконов ездач', e:'🧝', t:3, a:3, h:3, bc:{all:true,tr:'dragon',a:2,h:1}},
   grave: {n:'Гробищен страж', e:'🪦', t:3, a:2, h:4, taunt:true, reborn:true, tr:'undead'},
+  pumpkin:{n:'Тиквеноглав конник',e:'🎃', t:3, a:3, h:3, reborn:true, tr:'undead'},
+  witch: {n:'Кървава вещица',  e:'🩸', t:3, a:3, h:4, drBuff:{a:2,h:2}, tr:'undead'},
   necro: {n:'Некромант',     e:'🕯️', t:3, a:3, h:4, bc:{all:true,tr:'undead',a:1,h:2}},
   // Ниво 4
   titan: {n:'Каменен титан',  e:'🗿', t:4, a:4, h:8, taunt:true},
@@ -211,6 +217,8 @@ const T = {
   lamia: {n:'Ламя',           e:'🐍', t:4, a:4, h:6, taunt:true, drShield:'dragon', tr:'dragon'},
   meteor:{n:'Метеорен дракон', e:'☄️', t:4, a:5, h:3, shield:true, brk:4, tr:'dragon'},
   count: {n:'Граф Нощ',       e:'🦇', t:4, a:4, h:4, tr:'undead', grow:{a:1,h:1}},
+  bgeneral:{n:'Костен генерал',e:'🗡️', t:4, a:4, h:4, dr:{s:'skel',c:2}, tr:'undead'},
+  shade: {n:'Нощна сянка',     e:'🌑', t:4, a:5, h:3, reborn:true, tr:'undead'},
   chief: {n:'Военен вожд',    e:'🪖', t:4, a:4, h:5, bc:{all:true,a:1,h:1}},
   toad:  {n:'Блатна жаба',    e:'🐸', t:4, a:4, h:4, dr:{s:'toadlet',c:1}, tr:'beast'},
   mammoth:{n:'Мамут',         e:'🦣', t:4, a:7, h:7, tr:'beast'},
@@ -219,6 +227,7 @@ const T = {
   wyrm:  {n:'Древен змей',    e:'🐲', t:5, a:7, h:7, taunt:true, shield:true, tr:'dragon'},
   lich:  {n:'Костен лич',     e:'🧟', t:5, a:5, h:5, dr:{s:'skel',c:3}, tr:'undead'},
   dk:    {n:'Рицар на смъртта',e:'☠️', t:5, a:6, h:6, taunt:true, reborn:true, tr:'undead'},
+  kingdead:{n:'Кралят на мъртвите',e:'🌘', t:5, a:6, h:6, csReborn:1, tr:'undead'},
   kraken:{n:'Кракен',         e:'🦑', t:5, a:10,h:10, tr:'beast'},
   gorilla:{n:'Сребърна горила',e:'🦍', t:5, a:5, h:6, tr:'beast', grow:{a:2,h:2}},
   turtle:{n:'Древна костенурка',e:'🐢', t:5, a:4, h:8, taunt:true, tr:'beast', drShield:true},
@@ -326,7 +335,7 @@ function describe(m){
   const kin = m.tribe ? TRIBES[m.tribe] : null;
   if (m.grow) p.push(`Когато друг твой ${kin.one} умре, получава +${m.grow.a}/+${m.grow.h}`);
   if (m.drShield) p.push(m.drShield === true ? '<b>Последен дъх:</b> дай Щит на всички приятели' : `<b>Последен дъх:</b> дай Щит на ${TRIBES[m.drShield].def} си`);
-  if (m.drBuff) p.push(`<b>Последен дъх:</b> другите ти ${TRIBES[m.tribe].pl} +${m.drBuff.a}/+${m.drBuff.h}`);
+  if (m.drBuff) p.push(`<b>Последен дъх:</b> другите ти ${TRIBES[m.tribe].pl} ${buffText(m.drBuff)}`);
   if (m.rebornBuff) p.push(`Когато друг твой ${TRIBES[m.tribe].one} възкръсне, получава +${m.rebornBuff.a}/+${m.rebornBuff.h}`);
   if (m.csReborn) p.push(`<b>В началото на битката:</b> дай Възкръсване на ${m.csReborn > 1 ? m.csReborn + ' немъртви' : 'един немъртъв'}`);
   if (m.csShield) p.push(`<b>В началото на битката:</b> дай Щит на ${m.csShield >= 6 ? 'всички други дракони' : m.csShield > 1 ? m.csShield + ' дракона' : 'един дракон'} без Щит`);
@@ -519,6 +528,9 @@ function tribeTurn(p){
                         : `${src}: ${p.human ? 'твоите' : 'моите'} ${got.size} ${tr.cnt} растат!`;
 }
 // „твоите зверове“ / „зверовете на твоя призрак“ / „зверовете на Сврака“ (who = TRIBES[tr] or {pl, def})
+// „+2/+2“ or „+1 атака“ (an attack-only buff) for text; glow labels use buffLabel
+const buffText = b => b.h ? `+${b.a}/+${b.h}` : `+${b.a} атака`;
+const buffLabel = b => b.h ? `+${b.a}/+${b.h}` : `+${b.a} ⚔️`;
 const ownerOf = (name, who) => name === 'Ти' ? 'твоите ' + who.pl : name === 'Твоят призрак' ? who.def + ' на твоя призрак' : who.def + ' на ' + name;
 // В началото на битката (Лъв вожд, Вулканов дракон): другите от типа получават +A атака (+H живот, ако има)
 function tribeStart(arr, name){
@@ -802,8 +814,8 @@ function simulate(A, B, nameA, nameB, heroA, heroB){
     // Чумав плъх, Кървава вещица: при смъртта другите от типа получават +A/+H за битката
     buffFrom.forEach(m => {
       const got = out.filter(x => x.tribe === m.tribe);
-      got.forEach(x => { x.atk += m.drBuff.a; x.hp += m.drBuff.h; fxc[x.uid] = `+${m.drBuff.a}/+${m.drBuff.h}`; });
-      if (got.length) msgs.push(`${m.emo} Последен дъх: ${ownerOf(names[si], TRIBES[m.tribe])} получават +${m.drBuff.a}/+${m.drBuff.h}!`);
+      got.forEach(x => { x.atk += m.drBuff.a; x.hp += m.drBuff.h; fxc[x.uid] = buffLabel(m.drBuff); });
+      if (got.length) msgs.push(`${m.emo} Последен дъх: ${ownerOf(names[si], TRIBES[m.tribe])} получават ${buffText(m.drBuff)}!`);
     });
     // Древна костенурка (всички приятели), Ламя (само драконите): Щит при смъртта
     shieldFrom.forEach(m => {

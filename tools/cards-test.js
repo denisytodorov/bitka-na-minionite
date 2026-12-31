@@ -129,6 +129,14 @@ check('A full board of reborn and summoning undead never goes above 7', () => {
       r.frames.forEach(f => { worst = Math.max(worst, f.a.length); }); } return worst; })()`);
   assert(r <= 7, 'largest board ' + r);
 });
+check('Attack-only Deathrattle buff says "+1 атака", not "+1/+0"', () => {
+  const r = inGame(`(() => { const d = describe(make('rat'));
+    const f = simulate(tboard(['rat', {a:0,h:10,tr:'undead'}]), tboard([{a:5,h:100}]), 'Ти', 'Сврака').frames.find(f => /Последен дъх/.test(f.msg));
+    return [d, f.msg, f.fx[f.a[0].uid]]; })()`);
+  assert(/другите ти немъртви \+1 атака/.test(r[0]), r[0]);
+  assert(/получават \+1 атака!/.test(r[1]), r[1]);
+  eq(r[2], '+1 ⚔️');
+});
 check('Golden doubles the undead mechanics', () => {
   const r = inGame(`(() => { const g = def => { const t = tmake(def); return makeGolden([t, make(t.id), make(t.id)]); };
     return [g({drBuff:{a:1,h:0},tr:'undead'}).drBuff, g({rebornBuff:{a:2,h:2},tr:'undead'}).rebornBuff, g({csReborn:1,tr:'undead'}).csReborn]; })()`);
@@ -150,6 +158,7 @@ check('AI values the undead mechanics only when the board fits', () => {
 // ---------- card lists ----------
 const typeCount = tr => inGame(`POOL.filter(k => (T[k].tr || null) === ${JSON.stringify(tr)}).length`);
 check('dragons: 16 in the shop', () => eq(typeCount('dragon'), 16));
+check('undead: 15 in the shop', () => eq(typeCount('undead'), 15));
 check('no repeated emoji in the shop, and none of ❄️ ⚔️ 👑 except Царица на роя', () => {
   const r = inGame(`(() => { const seen = {}, bad = []; POOL.forEach(k => { const e = T[k].e;
     if (seen[e]) bad.push(e + ' ' + seen[e] + '/' + k); seen[e] = k;
