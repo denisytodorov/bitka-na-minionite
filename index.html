@@ -13,8 +13,8 @@ h1{margin:0;font-size:22px;letter-spacing:1px}
 .stats{display:flex;gap:18px;font-weight:700;flex-wrap:wrap;align-items:center;font-size:16px}
 .gem{display:inline-block;width:14px;height:18px;margin-right:2px;background:#5aa9ff;clip-path:polygon(50% 0,100% 35%,50% 100%,0 35%);vertical-align:-3px}
 .gem.off{background:#5aa9ff33}
-.layout{display:grid;grid-template-columns:300px 1fr;gap:14px;padding:14px;max-width:1400px;margin:auto}
-@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;padding:14px;max-width:1400px;margin:auto}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
 .panel{background:var(--panel);border-radius:14px;padding:12px;box-shadow:0 4px 18px #0006}
 .panel h2{margin:2px 0 10px;font-size:15px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
 .opp{background:var(--panel2);border-radius:10px;padding:10px;margin-bottom:10px;border:2px solid transparent}
@@ -30,9 +30,19 @@ h1{margin:0;font-size:22px;letter-spacing:1px}
 .thoughts div{margin:3px 0}
 .howai{font-size:12.5px;color:var(--muted);line-height:1.45}
 .label{font-size:13px;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin:12px 0 8px}
-.row{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;min-height:186px;align-items:flex-start;padding:14px 10px 20px;background:#0003;border-radius:12px}
+.row{display:flex;gap:14px;flex-wrap:nowrap;justify-content:center;min-height:186px;align-items:flex-start;padding:14px 14px 20px;background:#0003;border-radius:12px;position:relative;transition:background .15s,outline-color .15s;outline:3px dashed transparent;outline-offset:-3px}
+.row.drop-buy{background:#3ecf8e22;outline-color:var(--green)}
+.row.drop-sell{background:#e5484d22;outline-color:var(--red)}
+.row.drop-sell::after{content:'Пусни тук, за да продадеш (+1 злато)';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#fff;background:#e5484d66;border-radius:12px;pointer-events:none}
+.row.drop-move{outline-color:var(--gold)}
+.slot.insb::before,.slot.insa::after{content:'';position:absolute;top:0;height:168px;width:5px;background:var(--gold);border-radius:3px;box-shadow:0 0 10px var(--gold)}
+.slot.insb::before{left:-10px}
+.slot.insa::after{right:-10px}
+.card.dragging{opacity:.3}
+.card.dragghost{position:fixed;z-index:50;pointer-events:none;transform:rotate(4deg) scale(1.05);box-shadow:0 12px 30px #000a;margin:0}
+#shopRow .card,#boardRow .card{touch-action:none;cursor:grab}
 .empty{color:var(--muted);align-self:center;font-style:italic}
-.slot{display:flex;flex-direction:column;align-items:center;gap:12px}
+.slot{display:flex;flex-direction:column;align-items:center;gap:12px;position:relative}
 .card{position:relative;width:118px;height:168px;border-radius:12px;background:linear-gradient(#5b4a8a,#3b2f60);border:3px solid #8d7bc4;padding:6px 5px;text-align:center;cursor:pointer;transition:transform .2s,box-shadow .2s,opacity .3s;user-select:none}
 .card:hover{transform:translateY(-4px)}
 .card.taunt{border-color:#c9c9c9;border-width:5px;border-radius:12px 12px 44px 44px}
@@ -67,7 +77,7 @@ button.pulse{outline:3px solid var(--green);outline-offset:2px;animation:pulseg 
 .boom{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;pointer-events:none;animation:boom .5s var(--impact,0s) both;z-index:2}
 @keyframes boom{0%{opacity:0;transform:scale(.3)}30%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:scale(1.6)}}
 .ctrl{display:flex;gap:4px}
-.ctrl button{padding:3px 8px;font-size:12px}
+.ctrl button{padding:3px 7px;font-size:12px}
 button{background:#6c55b8;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
 button:hover:not(:disabled){filter:brightness(1.15)}
 button:disabled{opacity:.4;cursor:not-allowed}
@@ -594,7 +604,7 @@ function getHint(){
 }
 
 // ---------- Действия на играча ----------
-function act(a, i){
+function act(a, i, j){
   const p = human();
   if (a === 'start'){ DIFF = i; $('#intro').remove(); newGame(); return; }
   if (a === 'again'){ newGame(); return; }
@@ -625,10 +635,14 @@ function act(a, i){
     const m = G.shop.splice(i,1)[0];
     p.gold -= BUY;
     const msg = buyInto(p, m);
+    // Дръпнат на определено място в армията: премести го там (ако не се е слял в златен)
+    const at = p.board.indexOf(m);
+    if (j !== undefined && at >= 0 && j < p.board.length - 1){ p.board.splice(at, 1); p.board.splice(j, 0, m); }
     if (msg) toast((msg.includes('✨') ? '' : '📯 ') + msg);
     if (p.pendingDiscover > 0 && !G.discover) G.discover = discoverOptions(p);
   }
   if (a === 'sell'){ p.board.splice(i,1); p.gold++; toast('Продаден за 1 злато.'); }
+  if (a === 'move' && i !== j){ const [m] = p.board.splice(i, 1); p.board.splice(Math.min(j, p.board.length), 0, m); }
   if (a === 'left' && i > 0){ [p.board[i-1], p.board[i]] = [p.board[i], p.board[i-1]]; }
   if (a === 'right' && i < p.board.length-1){ [p.board[i+1], p.board[i]] = [p.board[i], p.board[i+1]]; }
   if (a === 'refresh'){ if (p.gold < refreshCost(p)) return toast('Нямаш достатъчно злато.'); G.shop = useRefresh(p); }
@@ -655,6 +669,81 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
   if (b && !b.disabled) act(b.dataset.act, +b.dataset.i);
 });
+
+// ---------- Плъзгане (мишка и пръст) ----------
+// Магазин → армия = купи; армия → магазин = продай; в армията = размени местата. Кликането също работи.
+let drag = null, eatClick = false;
+function clearDropMarks(){
+  document.querySelectorAll('.drop-buy,.drop-sell,.drop-move').forEach(x => x.classList.remove('drop-buy','drop-sell','drop-move'));
+  document.querySelectorAll('.insb,.insa').forEach(x => x.classList.remove('insb','insa'));
+}
+function dropInfo(x, y){
+  const el = document.elementFromPoint(x, y);
+  const shop = el && el.closest('#shopRow'), board = el && el.closest('#boardRow');
+  let zone = null, at;
+  if (drag.from === 'shop' && board) zone = 'buy';
+  else if (drag.from === 'board' && shop) zone = 'sell';
+  else if (drag.from === 'board' && board) zone = 'move';
+  if (zone === 'buy' || zone === 'move'){
+    const slots = [...document.querySelectorAll('#boardRow .slot')].filter(s => !s.contains(drag.card));
+    at = slots.filter(s => { const r = s.getBoundingClientRect(); return r.left + r.width / 2 < x; }).length;
+    if (slots.length){ if (at < slots.length) slots[at].classList.add('insb'); else slots[at - 1].classList.add('insa'); }
+  }
+  return {zone, at};
+}
+document.addEventListener('pointerdown', e => {
+  if (!G || G.phase !== 'shop' || G.discover || e.button !== 0) return;
+  const card = e.target.closest('#shopRow .card, #boardRow .card');
+  if (!card) return;
+  const from = card.closest('#shopRow') ? 'shop' : 'board';
+  drag = {card, from, i: +(from === 'shop' ? card.dataset.i : card.dataset.bi), x0: e.clientX, y0: e.clientY, ghost: null};
+});
+document.addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (!drag.ghost){
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 8) return;   // still just a click
+    const r = drag.card.getBoundingClientRect();
+    const g = drag.card.cloneNode(true);
+    g.classList.add('dragghost'); g.classList.remove('hinted');
+    drag.dx = e.clientX - r.left; drag.dy = e.clientY - r.top;
+    document.body.appendChild(g); drag.ghost = g;
+    drag.card.classList.add('dragging');
+  }
+  drag.ghost.style.left = (e.clientX - drag.dx) + 'px';
+  drag.ghost.style.top = (e.clientY - drag.dy) + 'px';
+  clearDropMarks();
+  const d = dropInfo(e.clientX, e.clientY);
+  drag.zone = d.zone; drag.at = d.at;
+  if (d.zone === 'sell') $('#shopRow').classList.add('drop-sell');
+  if (d.zone === 'buy') $('#boardRow').classList.add('drop-buy');
+  if (d.zone === 'move') $('#boardRow').classList.add('drop-move');
+});
+function endDrag(e, drop){
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (!d.ghost) return;                 // it was a click: the click handler takes it
+  d.ghost.remove(); d.card.classList.remove('dragging'); clearDropMarks();
+  eatClick = true; setTimeout(() => eatClick = false, 0);
+  if (!drop) return;
+  if (d.zone === 'buy') act('buy', d.i, d.at);
+  else if (d.zone === 'sell') act('sell', d.i);
+  else if (d.zone === 'move') act('move', d.i, d.at);
+}
+document.addEventListener('pointerup', e => endDrag(e, true));
+document.addEventListener('pointercancel', e => endDrag(e, false));
+document.addEventListener('click', e => { if (eatClick){ e.stopPropagation(); e.preventDefault(); eatClick = false; } }, true);
+
+// Всички карти на един ред: ако не се събират, редът се смалява
+function fitRows(){
+  document.querySelectorAll('#main .row').forEach(r => {
+    r.style.zoom = '';
+    const kids = [...r.children];
+    if (!kids.length) return;
+    const need = kids[kids.length - 1].getBoundingClientRect().right - kids[0].getBoundingClientRect().left + 48;
+    if (need > r.clientWidth) r.style.zoom = (r.clientWidth / need).toFixed(3);
+  });
+}
+window.addEventListener('resize', () => { if (G) fitRows(); });
 
 // ---------- Изобразяване ----------
 function cardHTML(m, o={}){
@@ -729,13 +818,13 @@ function renderMain(){
           <div class="htag">${h.cost ? '🔘 Бутон' : '✨ Действа сама'}</div>
           <div class="htx">${h.d}</div></div>`; }).join('')}</div>
       <p class="center" style="font-size:13px;color:var(--muted)">Ботовете също си избират герои – виж мислите им в левия панел.</p>`;
-    return;
+    fitRows(); return;
   }
   if (G.phase === 'shop'){
     const h = heroOf(p), rc = refreshCost(p);
     m.innerHTML = `
-      <div class="label">🏪 Магазин: ниво ${p.tier}. Кликни върху миньон, за да го купиш (3 злато)</div>
-      <div class="row">${G.shop.length ? G.shop.map((c,i)=>cardHTML(c,{price:BUY, copies:copiesOf(p.board,c.id),
+      <div class="label">🏪 Магазин: ниво ${p.tier}. Кликни или плъзни миньон в армията си, за да го купиш (3 злато)</div>
+      <div class="row" id="shopRow">${G.shop.length ? G.shop.map((c,i)=>cardHTML(c,{price:BUY, copies:copiesOf(p.board,c.id),
           hinted: hn && hn.idx === i, attrs:`data-act="buy" data-i="${i}"`})).join('') : '<div class="empty">Всичко е разпродадено. Обнови за още.</div>'}</div>
       ${hn ? `<div class="hintbox">💡 <b>ИИ съветник:</b> ${hn.text}</div>` : ''}
       <div class="btns">
@@ -745,10 +834,10 @@ function renderMain(){
         <button style="background:#1f8a5b" data-act="hint">💡 Съвет</button>
         <button class="go ${hn&&hn.act==='end'?'pulse':''}" data-act="end">⚔️ Край на хода и битка</button>
       </div>
-      <div class="label">🛡️ Твоята армия (${p.board.length}/${MAXB}). Най-левият атакува пръв</div>
-      <div class="row">${p.board.length ? p.board.map((c,i)=>`<div class="slot">${cardHTML(c, {hinted: hn && hn.sell === i})}
+      <div class="label">🛡️ Твоята армия (${p.board.length}/${MAXB}). Най-левият атакува пръв. Плъзни: размени местата или продай в магазина</div>
+      <div class="row" id="boardRow">${p.board.length ? p.board.map((c,i)=>`<div class="slot">${cardHTML(c, {hinted: hn && hn.sell === i, attrs:`data-bi="${i}"`})}
         <div class="ctrl"><button data-act="left" data-i="${i}" ${i===0?'disabled':''}>◀</button>
-        <button data-act="sell" data-i="${i}">Продай +1</button>
+        <button data-act="sell" data-i="${i}" title="Продай за 1 злато">💰 +1</button>
         <button data-act="right" data-i="${i}" ${i===p.board.length-1?'disabled':''}>▶</button></div></div>`).join('') : '<div class="empty">Още нямаш миньони. Купи от магазина!</div>'}</div>
       ${G.discover ? discoverHTML(p) : ''}`;
   }
@@ -762,6 +851,7 @@ function renderMain(){
       <div class="row">${f.a.length ? f.a.map(c=>cardHTML(c,o)).join('') : '<div class="empty">Не са останали миньони</div>'}</div>
       <div class="vs" style="margin-top:8px"><span>🧑 Ти</span></div>
       <div class="btns"><button data-act="fast">${G.fast?'🐢 Нормална скорост':'⏩ По-бързо'}</button><button data-act="skip">⏭️ Към резултата</button></div>`;
+    fitRows();
     if (f.hits && G.animated !== G.frame){ G.animated = G.frame; animateHit(f); }
   }
   else if (G.phase === 'results'){
@@ -779,6 +869,7 @@ function renderMain(){
       <div class="results">${G.results.map(l=>`<div>${l}</div>`).join('')}</div>
       <div class="btns"><button class="go" data-act="again">🔁 Играй отново</button></div>`;
   }
+  fitRows();
 }
 // Attacker lunges at its target, target shakes on impact
 function animateHit(f){

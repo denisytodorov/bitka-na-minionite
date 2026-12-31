@@ -9,6 +9,8 @@ It's made for the user's dad, who plays when he's bored of Battlegrounds. He fin
 - **Gold:** 3 in round 1, then +1 per round, up to 10. Minions cost 3, Refresh costs 1, selling gives 1.
 - **Shop tiers 1–5:** shop size is 3/4/4/5/5 by tier. Upgrade costs 5/7/8/9 and drops by 1 each round.
 - **Minions:** 24, plus 5 summoned tokens (`T` table). Keywords: Провокация (Taunt), Щит (Shield), Боен вик (Battlecry), Последен дъх (Deathrattle). Max 7 on the board. You can reorder with ◀ ▶; the leftmost attacks first.
+- **Drag and drop** (pointer events, so mouse and touch both work): shop → army buys and inserts at the drop spot (`act('buy', i, at)`), army → shop sells, army → army reorders (`act('move', i, at)`). Clicking still works; a move under 8px counts as a click. Code: `dropInfo`, `endDrag`, CSS `.drop-buy/.drop-sell/.drop-move`, `.dragghost`.
+- **One-line rows:** card rows never wrap. `fitRows()` (called at the end of `renderMain` and on resize) shrinks a row with CSS `zoom` if 7 cards don't fit.
 - **Combat:** `simulate()` produces frames, played back step by step:
   - Wind-up: attacker glows gold, target glows red.
   - Lunge (`animateHit`): the attacker flies into the target, a 💥 bursts on impact, the target shakes.
