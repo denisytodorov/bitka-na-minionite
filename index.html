@@ -83,6 +83,10 @@ button:hover:not(:disabled){filter:brightness(1.15)}
 button:disabled{opacity:.4;cursor:not-allowed}
 button.go{background:#d9480f}
 button.gold{background:var(--gold);color:#2a1a00}
+.pbar{display:flex;gap:28px;justify-content:center;align-items:center;flex-wrap:wrap;margin:14px auto 0;padding:8px 22px;background:#0004;border:1px solid #ffffff1f;border-radius:14px;width:fit-content;font-size:20px;font-weight:800}
+.pbar .stars{color:var(--gold)}
+.pbar .gem{width:16px;height:21px}
+.pbar .low b{color:#ff8a8a}
 .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0}
 .battlemsg{text-align:center;font-size:18px;font-weight:700;min-height:28px;margin:10px 0}
 .vs{display:flex;justify-content:center;align-items:center;gap:10px;font-weight:700}
@@ -765,13 +769,10 @@ const gems = (n, max) => Array.from({length:max}, (_,k) => `<span class="gem ${k
 
 function renderStats(){
   const p = human();
-  const shown = G.phase === 'shop' ? p.gold : 0;
   const diff = `<span style="color:var(--muted)">${DIFF ? '😈 Нормално' : '😊 Лесно'}</span>`;
   if (G.phase === 'hero'){ $('#stats').innerHTML = diff; return; }
   const h = heroOf(p);
-  $('#stats').innerHTML = `${diff}${h ? `<span class="herochip" title="${h.d}">${h.e} ${h.n}</span>` : ''}<span>Рунд ${G.round}</span><span>❤️ ${Math.max(0,p.hp)}</span>
-    <span>${'★'.repeat(p.tier)} Ниво ${p.tier}</span>
-    <span>${gems(shown, Math.max(shown, Math.min(G.round+2,10)))} ${shown} злато</span>`;
+  $('#stats').innerHTML = `${diff}${h ? `<span class="herochip" title="${h.d}">${h.e} ${h.n}</span>` : ''}<span>Рунд ${G.round}</span><span>❤️ ${Math.max(0,p.hp)}</span>`;
 }
 
 function renderSide(){
@@ -827,7 +828,12 @@ function renderMain(){
       <div class="row" id="shopRow">${G.shop.length ? G.shop.map((c,i)=>cardHTML(c,{price:BUY, copies:copiesOf(p.board,c.id),
           hinted: hn && hn.idx === i, attrs:`data-act="buy" data-i="${i}"`})).join('') : '<div class="empty">Всичко е разпродадено. Обнови за още.</div>'}</div>
       ${hn ? `<div class="hintbox">💡 <b>ИИ съветник:</b> ${hn.text}</div>` : ''}
-      <div class="btns">
+      <div class="pbar">
+        <span title="Твоят живот">❤️ ${Math.max(0,p.hp)}</span>
+        <span title="Ниво на магазина"><span class="stars">${'★'.repeat(p.tier)}</span> Ниво ${p.tier}</span>
+        <span title="Злато за този рунд" class="${p.gold < BUY ? 'low' : ''}">${gems(p.gold, Math.max(p.gold, Math.min(G.round+2,10)))} <b>${p.gold}</b> злато</span>
+      </div>
+      <div class="btns" style="margin-top:8px">
         <button class="gold ${hn&&hn.act==='upgrade'?'pulse':''}" data-act="upgrade" ${p.tier>=MAXT||p.gold<p.upCost?'disabled':''}>⬆️ Подобри магазина ${p.tier>=MAXT?'(макс.)':`(${p.upCost} злато)`}</button>
         <button class="${hn&&hn.act==='refresh'?'pulse':''}" data-act="refresh" ${p.gold<rc?'disabled':''}>🔄 Обнови (${rc ? '1 злато' : 'безплатно'})</button>
         ${h && h.cost ? `<button class="heropw ${hn&&hn.act==='power'?'pulse':''}" data-act="power" title="${h.d}" ${powerReady(p)?'':'disabled'}>${h.e} ${h.btn} (${h.cost} злато)${p.powerUsed?' ✓':''}</button>` : ''}
