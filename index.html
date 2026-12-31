@@ -42,7 +42,8 @@ h1{margin:0;font-size:22px;letter-spacing:1px}
 .card{position:relative;width:138px;height:196px;border-radius:12px;background:linear-gradient(#5b4a8a,#3b2f60);border:3px solid #8d7bc4;padding:6px 5px;text-align:center;cursor:pointer;transition:transform .2s,box-shadow .2s,opacity .3s;user-select:none}
 .card:hover{transform:translateY(-4px)}
 .card.taunt{border-color:#c9c9c9;border-width:5px;border-radius:12px 12px 44px 44px}
-.card.shield{box-shadow:0 0 0 3px #ffe58a,0 0 18px #ffe58a}
+/* Щит: синьо „балонче“, за да се вижда и върху ЗЛАТНИ карти (жълтото сияние се сливаше със златото) */
+.card.shield{box-shadow:0 0 0 3px #e6f7ff,0 0 0 7px #2fb2ff,0 0 26px 8px #2fb2ffbb,inset 0 0 22px #7fd4ffcc}
 .card.golden{background:linear-gradient(#c99a2e,#6e4b10);border-color:#ffd54a}
 .card .copies{position:absolute;top:-10px;left:-10px;background:var(--green);color:#062;border-radius:12px;padding:2px 7px;font-weight:800;font-size:14px}
 .card.hinted{outline:4px solid var(--green);outline-offset:3px;animation:pulseg 1s infinite}
@@ -118,6 +119,7 @@ button.ice{background:#2f7fb8}
 button.ice.on{background:#9fdcff;color:#06324f}
 .card.frozen{border-color:#9fdcff;background:linear-gradient(#5a86b8,#2f4d7a);box-shadow:0 0 14px #9fdcff99}
 .card.frozen::after{content:'❄️';position:absolute;bottom:26px;right:4px;font-size:18px}
+.card.frozen.shield{box-shadow:0 0 0 3px #e6f7ff,0 0 0 7px #2fb2ff,0 0 26px 8px #2fb2ffbb,inset 0 0 22px #7fd4ffcc}
 #shopRow.frozen{background:#1d3550}
 </style>
 </head>
@@ -142,7 +144,7 @@ button.ice.on{background:#9fdcff;color:#06324f}
         Кликни върху миньон в магазина, за да го купиш за <b>3 злато</b>.</li>
       <li><b>Обнови</b> (1 злато) показва нови миньони. <b>❄️ Замрази</b> (безплатно) пази същите миньони за следващия рунд. <b>Подобри</b> прави така, че да се появяват по-силни миньони (поевтинява всеки рунд).</li>
       <li><b>Фаза „Битка“:</b> миньоните атакуват сами. Загубилият поема щети.</li>
-      <li>Умения: <b>Провокация</b> (сива форма на щит: трябва да бъде атакуван пръв), <b>Щит</b> (сияние: спира първия удар),
+      <li>Умения: <b>Провокация</b> (сива форма на щит: трябва да бъде атакуван пръв), <b>Щит</b> (синьо сияние: спира първия удар),
         <b>Боен вик</b> (действа при покупка), <b>Последен дъх</b> (действа, когато миньонът умре), <b>Възкръсване</b> (миньонът се връща веднъж с 1 живот).</li>
     </ul>
     <p>🤖 <b>Левият панел</b> показва трите компютърни противника: живот, герой, ниво на магазина и армията им.</p>
