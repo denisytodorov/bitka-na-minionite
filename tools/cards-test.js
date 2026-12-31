@@ -92,5 +92,15 @@ check('AI values the dragon mechanics only when the board fits', () => {
   assert(r.halaFit >= 5, 'hala ' + r.halaFit); assert(r.queenFit >= 4, 'queen ' + r.queenFit); assert(r.spark === 2, 'spark ' + r.spark);
 });
 
+// ---------- card lists ----------
+const typeCount = tr => inGame(`POOL.filter(k => (T[k].tr || null) === ${JSON.stringify(tr)}).length`);
+check('dragons: 16 in the shop', () => eq(typeCount('dragon'), 16));
+check('no repeated emoji in the shop, and none of ❄️ ⚔️ 👑 except Царица на роя', () => {
+  const r = inGame(`(() => { const seen = {}, bad = []; POOL.forEach(k => { const e = T[k].e;
+    if (seen[e]) bad.push(e + ' ' + seen[e] + '/' + k); seen[e] = k;
+    if ((e === '❄️' || e === '⚔️' || e === '👑') && k !== 'queen') bad.push(e + ' ' + k); }); return bad; })()`);
+  eq(r, []);
+});
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);
