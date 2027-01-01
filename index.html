@@ -562,6 +562,8 @@ function makeGolden(three){
   g.golden = true;
   g.atk = t.a * 2 + three.reduce((s,x) => s + x.atk - t.a, 0);
   g.hp  = t.h * 2 + three.reduce((s,x) => s + x.hp  - t.h, 0);
+  // keywords a copy gained before the merge stay too (Провокация from Щитоносец, Щит from Архимаг/Хала)
+  ['taunt', 'shield', 'reborn'].forEach(k => { if (three.some(x => x[k])) g[k] = true; });
   if (g.dr) g.dr = {s:g.dr.s, c:g.dr.c, x:2};   // same number of tokens, but golden with double stats
   if (g.bc) g.bc = {...g.bc, a:g.bc.a * 2, h:g.bc.h * 2};
   if (g.cs) g.cs = {a:g.cs.a * 2, h:(g.cs.h || 0) * 2};

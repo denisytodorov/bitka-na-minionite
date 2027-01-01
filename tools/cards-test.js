@@ -299,6 +299,12 @@ check('triples count hand + army: the golden minion keeps buffs and goes to the 
     act('discover', 0); return [st, p.hand.length, p.hand[1].tier]; })()`);
   eq(r, [[true, 8, 6, 1, true], 2, 2]);
 });
+check('a golden merge keeps Taunt and Shield that a copy got before (e.g. from Щитоносец or Архимаг)', () => {
+  const r = inGame(`(() => { const a = make('boar'), b = make('boar'); a.taunt = true; b.shield = true;
+    const g = makeGolden([a, b, make('boar')]); const plain = makeGolden([make('boar'), make('boar'), make('boar')]);
+    return [g.taunt, g.shield, !!plain.taunt, !!plain.shield]; })()`);
+  eq(r, [true, true, false, false]);
+});
 check('a pair in the hand plus one bought also makes a triple', () => {
   const r = inGame(`(() => { const p = fakeP([]); buyInto(p, make('boar')); buyInto(p, make('boar')); const msg = buyInto(p, make('boar'));
     return [p.hand.length, p.hand[0].golden, /ЗЛАТЕН/.test(msg), p.pendingDiscover]; })()`);
