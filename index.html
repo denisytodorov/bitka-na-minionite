@@ -157,6 +157,12 @@ button.ice.on{background:#9fdcff;color:#06324f}
 .htile .hs.a{left:-6px;background:#f0b429;color:#2a1a00}
 .htile .hs.h{right:-6px;background:var(--red);color:#fff}
 .htile .ht{position:absolute;top:1px;left:4px;font-size:9px;color:var(--gold)}
+/* Преглед: голяма карта до плочката в ръката, докато мишката е върху нея (малките плочки не се четат) */
+#peek{position:fixed;z-index:40;pointer-events:none;display:none;zoom:1.25;filter:drop-shadow(0 10px 24px #000c)}
+#peek.show{display:block;animation:peekin .12s ease-out}
+#peek .card{cursor:default}
+#peek .card:hover{transform:none}
+@keyframes peekin{from{opacity:0;transform:translateX(-8px)}}
 </style>
 </head>
 <body>
@@ -170,6 +176,7 @@ button.ice.on{background:#9fdcff;color:#06324f}
   <main class="panel" id="main"></main>
 </div>
 <div id="toast"></div>
+<div id="peek"></div>
 <div class="modal" id="intro">
   <div class="box">
     <h2>⚔️ Добре дошъл в „Битка на миньоните“</h2>
@@ -1320,7 +1327,7 @@ document.addEventListener('pointermove', e => {
     $('#app').appendChild(g); drag.ghost = g; drag.z = zoomOf(g);
     g.style.zoom = (zoomOf(drag.card) / drag.z).toFixed(3);   // same size as the card under the finger
     drag.z *= +g.style.zoom || 1;
-    drag.card.classList.add('dragging');
+    drag.card.classList.add('dragging'); hidePeek();
   }
   drag.ghost.style.left = (e.clientX - drag.dx) / drag.z + 'px';   // fixed position inside the zoomed page
   drag.ghost.style.top = (e.clientY - drag.dy) / drag.z + 'px';
@@ -1536,7 +1543,21 @@ function animateHit(f){
     {transform: 'none', filter: 'none'}
   ], {duration: d * 0.6, delay: impact, easing: 'ease-out'});
 }
-function render(){ renderSide(); renderMain(); }
+function render(){ hidePeek(); renderSide(); renderMain(); }
+// Голям преглед на миньон от ръката (мишка отгоре или докосване); изчезва при плъзгане и при всяко изобразяване
+function showPeek(tile){
+  const m = G && G.phase === 'shop' && handOf(human())[+tile.dataset.i], pk = $('#peek');
+  if (!m || drag && drag.ghost) return;
+  pk.innerHTML = cardHTML(m); pk.classList.add('show');
+  const zApp = zoomOf($('#app')), z = zApp * 1.25, r = tile.getBoundingClientRect();
+  const w = pk.offsetWidth * z, h = pk.offsetHeight * z;
+  const top = Math.max(8, Math.min(innerHeight - h - 24, r.top + r.height / 2 - h / 2));
+  const side = $('#side').getBoundingClientRect();   // right of the whole left panel, so it never covers the hand
+  pk.style.left = (side.right + 12) / z + 'px'; pk.style.top = top / z + 'px';
+}
+function hidePeek(){ const pk = $('#peek'); if (pk) pk.classList.remove('show'); }
+document.addEventListener('pointerover', e => { const t = e.target.closest && e.target.closest('.htile'); if (t) showPeek(t); });
+document.addEventListener('pointerout', e => { const t = e.target.closest && e.target.closest('.htile'); if (t && !t.contains(e.relatedTarget)) hidePeek(); });
 
 fitPage();
 newGame();
