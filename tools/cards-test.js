@@ -245,7 +245,58 @@ check('Golden Хала message has no "ЗЛАТНИЯТ"', () => {
     const p = fakeP([tmake({a:2,h:2,tr:'dragon'}), g]); return fireBattlecry(p, g) || ''; })()`);
   assert(/дава Щит на/.test(r) && !/ЗЛАТНИЯТ/.test(r), r);
 });
-check('typeless: 20 in the shop, 67 in all', () => eq([typeCount(null), inGame('POOL.length')], [20, 67]));
+// ---------- chosen Battlecry targets (Jan 1) ----------
+// sets up a real game in the shop phase, with the given board and shop
+inGame(`function shopGame(board, shop){ DIFF = 0; newGame(); act('hero', 0); const p = human();
+  p.board = board; G.shop = shop; p.gold = 10; G.discover = null; return p; }`);
+check('the player chooses who gets Щитоносец\'s Taunt: prompt first, then the click applies it', () => {
+  const r = inGame(`(() => { const p = shopGame(tboard([{a:5,h:5}, {a:1,h:2}]), [make('shieldman')]);
+    act('buy', 0); const asked = !!G.pick, before = p.board.map(x => x.taunt);
+    act('pick', 1); return {asked, before, after: p.board.map(x => [x.taunt, x.hp]), left: !!G.pick}; })()`);
+  eq(r.asked, true); eq(r.before, [false, false, false]);
+  eq(r.after[1], [true, 4]); eq(r.after[0][0], false); eq(r.left, false);
+});
+check('while choosing, other shop actions wait', () => {
+  const r = inGame(`(() => { const p = shopGame(tboard([{a:5,h:5}, {a:1,h:2}]), [make('shieldman'), make('boar')]);
+    act('buy', 0); act('buy', 0); return [p.board.length, !!G.pick]; })()`);
+  eq(r, [3, true]);
+});
+check('Весел оръженосец and Архимаг also let the player choose', () => {
+  const r = inGame(`(() => { const out = [];
+    let p = shopGame(tboard([{a:5,h:5}, {a:1,h:2}]), [make('squire')]); act('buy', 0); act('pick', 1); out.push([p.board[1].atk, p.board[1].hp, p.board[0].atk]);
+    p = shopGame(tboard([{a:5,h:5}, {a:1,h:2}]), [make('mage')]); act('buy', 0); act('pick', 1); out.push([p.board[1].taunt, p.board[1].shield, p.board[0].shield]);
+    return out; })()`);
+  eq(r, [[2, 3, 5], [true, true, false]]);
+});
+check('no prompt with only one possible target, or when the buy makes a golden triple', () => {
+  const r = inGame(`(() => { let p = shopGame(tboard([{a:1,h:2}]), [make('shieldman')]); act('buy', 0);
+    const one = [!!G.pick, p.board[0].taunt];
+    p = shopGame([make('shieldman'), make('shieldman'), tmake({a:1,h:2})], [make('shieldman')]); act('buy', 0);
+    return [one, !!G.pick]; })()`);
+  eq(r, [[false, true], false]);
+});
+check('bots (and the auto pick) skip leaders and amplifiers, then take the most health', () => {
+  const r = inGame(`(() => { const p = fakeP([make('ringer'), make('lion'), tmake({a:1,h:3}), tmake({a:1,h:4})]);
+    const g = make('shieldman'); buyInto(p, g); return p.board.map(x => x.taunt); })()`);
+  eq(r, [false, false, false, true, false]);
+});
+check('golden Архимаг: the chosen friend plus the next best', () => {
+  const r = inGame(`(() => { const p = fakeP([tmake({a:1,h:2}), tmake({a:1,h:9}), tmake({a:1,h:1})]);
+    const g = makeGolden([make('mage'), make('mage'), make('mage')]); p.board.push(g);
+    fireBattlecry(p, g, p.board[2]); return p.board.map(x => !!x.shield); })()`);
+  eq(r, [false, true, true, false]);
+});
+check('Щитоносец text', () => {
+  const r = inGame(`[describe(make('shieldman')), describe(make('squire')), describe(make('mage'))]`);
+  assert(/Боен вик:<\/b> дай Провокация и \+2 живот на избран приятел/.test(r[0]), r[0]);
+  assert(/избран приятел \+1\/\+1/.test(r[1]), r[1]);
+  assert(/Провокация и Щит на избран приятел/.test(r[2]), r[2]);
+});
+check('a headless player with a pick pending still finishes games', () => {
+  const r = inGame(`(() => { for (let i = 0; i < 20; i++) playGame(0, 'hint'); return G.phase; })()`);
+  eq(r, 'over');
+});
+check('typeless: 21 in the shop, 68 in all', () => eq([typeCount(null), inGame('POOL.length')], [21, 68]));
 check('big bodies removed; crab, hawk and turtle are typeless', () => {
   eq(inGame(`[T.mammoth, T.kraken, T.gator, T.titan].map(x => x === undefined)`), [true, true, true, true]);
   eq(inGame(`['crab', 'hawk', 'turtle'].map(k => make(k).tribe)`), [null, null, null]);
