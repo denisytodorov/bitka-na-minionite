@@ -25,6 +25,7 @@ h1{margin:0;font-size:22px;letter-spacing:1px}
 .hpbar{height:8px;background:#0006;border-radius:4px;overflow:hidden;margin:6px 0}
 .hpbar>div{height:100%;background:var(--green);transition:width .5s}
 .mini{font-size:18px;min-height:22px}
+.mini-m{cursor:help}
 .label{font-size:15px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin:8px 0 6px}
 .row{display:flex;gap:14px;flex-wrap:nowrap;justify-content:center;min-height:212px;align-items:flex-start;padding:10px 12px 18px;background:#0003;border-radius:12px;position:relative;transition:background .15s,outline-color .15s;outline:3px dashed transparent;outline-offset:-3px}
 .row.drop-buy{background:#3ecf8e22;outline-color:var(--green)}
@@ -158,7 +159,7 @@ button.ice.on{background:#9fdcff;color:#06324f}
 .htile .hs.h{right:-6px;background:var(--red);color:#fff}
 .htile .ht{position:absolute;top:1px;left:4px;font-size:9px;color:var(--gold)}
 /* Преглед: голяма карта до плочката в ръката, докато мишката е върху нея (малките плочки не се четат) */
-#peek{position:fixed;z-index:40;pointer-events:none;display:none;zoom:1.25;filter:drop-shadow(0 10px 24px #000c)}
+#peek{position:fixed;z-index:40;pointer-events:none;display:none;zoom:1.5;filter:drop-shadow(0 10px 24px #000c)}
 #peek.show{display:block;animation:peekin .12s ease-out}
 #peek .card{cursor:default}
 #peek .card:hover{transform:none}
@@ -1414,7 +1415,7 @@ function renderSide(){
       <div class="hpbar"><div style="width:${Math.max(0,p.hp)/p.maxHp*100}%;background:${p.hp>15?'var(--green)':p.hp>7?'#f0b429':'var(--red)'}"></div></div>
       <div class="style">${'★'.repeat(p.tier)} Ниво ${p.tier}${p.alive?'':' · ☠️ отпадна (#'+p.place+')'}</div>
       ${p.hero ? `<div class="herol" title="${HEROES[p.hero].d}">Герой: ${HEROES[p.hero].e} <b>${HEROES[p.hero].n}</b></div>` : ''}
-      <div class="mini" title="Миньони в армията">${p.board.map(m=>m.emo).join('')}</div>
+      <div class="mini">${p.board.map((m,k)=>`<span class="mini-m" data-opp="${G.players.indexOf(p)}" data-k="${k}">${m.emo}</span>`).join('')}</div>
     </div>`).join('');
   // Bot thoughts (p.thoughts) are still written by aiTurn, but not shown: the user found them too much (Dec 31)
   const hh = handHTML();
@@ -1516,6 +1517,7 @@ function renderMain(){
       <div class="btns"><button class="go" data-act="again">🔁 Играй отново</button></div>`;
   }
   fitRows();
+  refreshPeek();
 }
 // Attacker lunges at its target, target shakes on impact
 function animateHit(f){
@@ -1543,21 +1545,48 @@ function animateHit(f){
     {transform: 'none', filter: 'none'}
   ], {duration: d * 0.6, delay: impact, easing: 'ease-out'});
 }
-function render(){ hidePeek(); renderSide(); renderMain(); }
-// Голям преглед на миньон от ръката (мишка отгоре или докосване); изчезва при плъзгане и при всяко изобразяване
-function showPeek(tile){
-  const m = G && G.phase === 'shop' && handOf(human())[+tile.dataset.i], pk = $('#peek');
-  if (!m || drag && drag.ghost) return;
+function render(){ renderSide(); renderMain(); }
+// ---------- Преглед (като в Hearthstone): голяма карта до миньона под мишката ----------
+// Работи за ръката, магазина, армията, битката, наградата за тройка и малките армии на ботовете отляво.
+// Малките неща не се четат, а големите карти стават още по-четливи. Изчезва при плъзгане.
+const PEEK_Z = 1.5;
+let peekAt = null;   // last pointer position, so a re-render (e.g. every fight frame) can refresh the preview
+function peekTarget(el){ return el && el.closest && el.closest('.htile, .card[data-uid], .mini-m'); }
+function peekMinion(el){
+  if (!G) return null;
+  const p = human();
+  if (el.classList.contains('htile')) return G.phase === 'shop' ? handOf(p)[+el.dataset.i] : null;
+  if (el.classList.contains('mini-m')) { const q = G.players[+el.dataset.opp]; return q && q.board[+el.dataset.k]; }
+  if (el.closest('#peek') || el.classList.contains('dragghost')) return null;
+  const uid = +el.dataset.uid, f = G.phase === 'combat' && G.cur ? G.cur.r.frames[G.frame] : null;
+  const pools = [G.shop || [], p.board, handOf(p), G.discover || [], f ? f.a : [], f ? f.b : []];
+  for (const pool of pools){ const m = pool.find(x => x.uid === uid); if (m) return m; }
+  return null;
+}
+function showPeek(el){
+  const m = peekMinion(el), pk = $('#peek');
+  if (!m || drag && drag.ghost){ hidePeek(); return; }
   pk.innerHTML = cardHTML(m); pk.classList.add('show');
-  const zApp = zoomOf($('#app')), z = zApp * 1.25, r = tile.getBoundingClientRect();
+  const z = zoomOf($('#app')) * PEEK_Z, r = el.getBoundingClientRect();
   const w = pk.offsetWidth * z, h = pk.offsetHeight * z;
+  // small things in the left panel: right of the whole panel; cards: right of the card, or left if there is no room
+  const inSide = !!el.closest('#side'), side = $('#side').getBoundingClientRect();
+  let left = inSide ? side.right + 12 : r.right + 14;
+  if (!inSide && left + w > innerWidth - 8) left = r.left - 14 - w;
   const top = Math.max(8, Math.min(innerHeight - h - 24, r.top + r.height / 2 - h / 2));
-  const side = $('#side').getBoundingClientRect();   // right of the whole left panel, so it never covers the hand
-  pk.style.left = (side.right + 12) / z + 'px'; pk.style.top = top / z + 'px';
+  pk.style.left = left / z + 'px'; pk.style.top = top / z + 'px';
 }
 function hidePeek(){ const pk = $('#peek'); if (pk) pk.classList.remove('show'); }
-document.addEventListener('pointerover', e => { const t = e.target.closest && e.target.closest('.htile'); if (t) showPeek(t); });
-document.addEventListener('pointerout', e => { const t = e.target.closest && e.target.closest('.htile'); if (t && !t.contains(e.relatedTarget)) hidePeek(); });
+// after a re-render the element under the pointer is new: show the preview for whatever is there now
+function refreshPeek(){
+  if (!peekAt || typeof document.elementFromPoint !== 'function') return hidePeek();
+  const t = peekTarget(document.elementFromPoint(peekAt.x, peekAt.y));
+  if (t) showPeek(t); else hidePeek();
+}
+document.addEventListener('pointerover', e => { peekAt = {x: e.clientX, y: e.clientY}; const t = peekTarget(e.target); if (t) showPeek(t); });
+document.addEventListener('pointerout', e => { const t = peekTarget(e.target); if (t && !t.contains(e.relatedTarget)) hidePeek(); });
+document.addEventListener('pointermove', e => { peekAt = {x: e.clientX, y: e.clientY}; });
+document.documentElement?.addEventListener('pointerleave', () => { peekAt = null; hidePeek(); });
 
 fitPage();
 newGame();
