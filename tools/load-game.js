@@ -39,11 +39,15 @@ module.exports = function loadGame(){
   vm.runInContext(`
   function playTurn(style){
     const p = human(); let k = 0;
-    while (k++ < 30){
+    while (k++ < 60){
       if (G.discover){ act('discover', 0); continue; }
-      if (style === 'naive'){ if (p.gold >= 3 && G.shop.length && p.board.length < 7) act('buy', 0); else break; continue; }
+      if (G.pick){ act('pick', G.pick.best); continue; }
+      if (style === 'naive'){   // buys whatever is first and plays it straight away
+        if (p.hand.length && p.board.length < 7){ act('play', 0); continue; }
+        if (p.gold >= 3 && G.shop.length && p.board.length < 7 && p.hand.length < MAXH) act('buy', 0); else break; continue; }
       const h = getHint();
-      if (h.idx !== undefined) act('buy', h.idx); else if (h.sell !== undefined) act('sell', h.sell);
+      if (h.play !== undefined) act('play', h.play);
+      else if (h.idx !== undefined) act('buy', h.idx); else if (h.sell !== undefined) act('sell', h.sell);
       else if (h.act === 'upgrade') act('upgrade'); else if (h.act === 'refresh') act('refresh');
       else if (h.act === 'power') act('power'); else if (h.act === 'freeze'){ act('freeze'); break; } else break;
     }

@@ -136,6 +136,27 @@ button.ice.on{background:#9fdcff;color:#06324f}
 .card.frozen::after{content:'❄️';position:absolute;bottom:26px;right:4px;font-size:18px}
 .card.frozen.shield{box-shadow:0 0 0 3px #e6f7ff,0 0 0 7px #2fb2ff,0 0 26px 8px #2fb2ffbb,inset 0 0 22px #7fd4ffcc}
 #shopRow.frozen{background:#1d3550}
+/* Ръка: малки плочки в левия панел (в средата няма място на лаптоп 1366×768) */
+.hand{margin-top:4px;background:#f6c34314;border:2px solid #f6c34355;border-radius:12px;padding:8px;transition:background .15s,outline-color .15s;outline:3px dashed transparent;outline-offset:-3px}
+.hand.drop-buy{background:#3ecf8e22;outline-color:var(--green)}
+.hand h3{margin:0 0 2px;font-size:15px;color:var(--gold);display:flex;justify-content:space-between}
+.hand .hnote{font-size:12px;color:var(--muted);margin-bottom:6px;line-height:1.25;white-space:nowrap}
+#side.withhand .opp{padding:7px 10px;margin-bottom:7px}
+#side.withhand .hpbar{margin:4px 0}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.htile{position:relative;height:64px;border-radius:10px;background:linear-gradient(#5b4a8a,#3b2f60);border:2px solid #8d7bc4;text-align:center;cursor:grab;touch-action:none;user-select:none;padding:2px 3px 0;transition:transform .2s}
+.htile:hover{transform:translateY(-3px)}
+.htile.golden{background:linear-gradient(#c99a2e,#6e4b10);border-color:#ffd54a}
+.htile.hinted{outline:3px solid var(--green);outline-offset:2px;animation:pulseg 1s infinite}
+.htile.buffed{animation:buffglow 1.6s ease-out}
+.htile.dragging{opacity:.3}
+.htile.dragghost{position:fixed;z-index:50;pointer-events:none;transform:rotate(4deg) scale(1.05);box-shadow:0 12px 30px #000a;margin:0;width:94px}
+.htile .he{font-size:22px;line-height:25px}
+.htile .hn{font-size:10.5px;font-weight:700;line-height:1.12;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;padding:0 6px}
+.htile .hs{position:absolute;bottom:-7px;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;border:2px solid #000a}
+.htile .hs.a{left:-6px;background:#f0b429;color:#2a1a00}
+.htile .hs.h{right:-6px;background:var(--red);color:#fff}
+.htile .ht{position:absolute;top:1px;left:4px;font-size:9px;color:var(--gold)}
 </style>
 </head>
 <body>
@@ -156,11 +177,11 @@ button.ice.on{background:#9fdcff;color:#06324f}
     <ul>
       <li><b>Герой:</b> преди първия рунд избираш 1 от 3 героя. Всеки има малка специална сила за цялата игра.</li>
       <li><b>Фаза „Магазин“:</b> всеки рунд получаваш <span class="gem"></span> злато (3 в началото, +1 всеки рунд, до 10).
-        Кликни върху миньон в магазина, за да го купиш за <b>3 злато</b>.</li>
+        Кликни върху миньон в магазина, за да го купиш за <b>3 злато</b>. Купеният миньон отива в <b>ръката</b> ти: кликни го там, за да го изиграеш в армията. Можеш и да го плъзнеш от магазина направо в армията.</li>
       <li><b>Обнови</b> (1 злато) показва нови миньони. <b>❄️ Замрази</b> (безплатно) пази същите миньони за следващия рунд. <b>Подобри</b> прави така, че да се появяват по-силни миньони (поевтинява всеки рунд).</li>
       <li><b>Фаза „Битка“:</b> миньоните атакуват сами. Загубилият поема щети.</li>
       <li>Умения: <b>Провокация</b> (сива форма на щит: трябва да бъде атакуван пръв), <b>Щит</b> (синьо сияние: спира първия удар),
-        <b>Боен вик</b> (действа при покупка), <b>Последен дъх</b> (действа, когато миньонът умре), <b>Възкръсване</b> (миньонът се връща веднъж с 1 живот).</li>
+        <b>Боен вик</b> (действа, когато изиграеш миньона от ръката), <b>Последен дъх</b> (действа, когато миньонът умре), <b>Възкръсване</b> (миньонът се връща веднъж с 1 живот).</li>
     </ul>
     <p>🤖 <b>Левият панел</b> показва трите компютърни противника: живот, герой, ниво на магазина и армията им.</p>
     <p class="center"><b>Избери трудност:</b></p>
@@ -262,7 +283,7 @@ const TRIBES = {
 };
 const POOL = Object.keys(T).filter(k => !T[k].tok);
 const UPCOST = {1:5, 2:7, 3:8, 4:9};
-const MAXT = 5, SHOPSZ = [0,3,4,4,5,5], BUY = 3, MAXB = 7, START_HP = 30;
+const MAXT = 5, SHOPSZ = [0,3,4,4,5,5], BUY = 3, MAXB = 7, MAXH = 10, START_HP = 30;
 
 // Герои: всеки играч избира 1 от 3 в началото. cost = бутон (злато, веднъж на рунд), иначе е пасивна сила.
 // why = мисълта на бота, когато го избере
@@ -366,8 +387,8 @@ function roll(tier, p){
   const shop = Array.from({length:SHOPSZ[tier]}, () => make(pick(ok)));
   // Колекционер: поне един миньон, който вече имаш
   if (p && p.hero === 'collector'){
-    const owned = [...new Set(p.board.filter(x => !x.golden && ok.includes(x.id)).map(x => x.id))];
-    const pairs = owned.filter(id => copiesOf(p.board, id) === 2);
+    const mine = ownedOf(p), owned = [...new Set(mine.filter(x => !x.golden && ok.includes(x.id)).map(x => x.id))];
+    const pairs = owned.filter(id => copiesOf(mine, id) === 2);
     const want = pairs.length ? pairs : owned;
     if (want.length && !shop.some(m => want.includes(m.id))) shop[rnd(shop.length)] = make(pick(want));
   }
@@ -387,7 +408,7 @@ function applyHero(p, id){
 function powerReady(p){
   const h = heroOf(p);
   if (!h || !h.cost || p.powerUsed || p.gold < h.cost) return false;
-  return p.hero === 'smith' ? p.board.length > 0 : p.board.length < MAXB;
+  return p.hero === 'smith' ? p.board.length > 0 : handOf(p).length < MAXH;
 }
 function usePower(p){
   const h = heroOf(p);
@@ -395,7 +416,7 @@ function usePower(p){
   p.powerTotal = (p.powerTotal || 0) + 1;   // shown on the button and in bot thoughts
   if (p.hero === 'smith'){ const m = pick(p.board); m.atk++; m.hp++; addFx(p, m, '+1/+1'); return `${m.name} получава +1/+1!`; }
   const chick = make('hatch'), res = buyInto(p, chick);
-  const shown = p.board.includes(chick) ? chick : p.board.find(x => x.id === 'hatch' && x.golden);
+  const shown = p.hand.includes(chick) ? chick : p.hand.find(x => x.id === 'hatch' && x.golden);
   if (shown && !(p.fx && p.fx[shown.uid])) addFx(p, shown, '🐣');
   return 'Излюпва се 🐣 Пиленце!' + (res ? ' ' + res : '');
 }
@@ -482,32 +503,46 @@ function fireBattlecry(p, m, chosen){
   }
   return msg;
 }
-// Слага купен миньон в армията и изпълнява Бойния му вик
+// ---------- Ръка ----------
+// Купените миньони (и наградите) чакат в ръката, докато ги изиграеш. Тройките броят ръка + армия.
+const handOf = p => p.hand || (p.hand = []);
+const ownedOf = p => [...p.board, ...handOf(p)];
+// Слага купен (или получен) миньон в ръката. Три еднакви (в ръката и армията) стават ЗЛАТЕН миньон в ръката;
+// двойният му Боен вик се задейства, когато го изиграеш.
 function buyInto(p, m){
-  const merges = copiesOf(p.board, m.id) >= 2;
-  p.board.push(m);
+  handOf(p).push(m);
   m.bought = G ? G.round : 0;
-  // Играчът сам избира кого да подсили (ако има повече от един възможен приятел и няма сливане в златен)
-  if (p.human && G && m.bc && m.bc.pick && !merges && pickTargets(p, m).length > 1){
+  const same = ownedOf(p).filter(x => x.id === m.id && !x.golden).sort((a, b) => (b === m) - (a === m)).slice(0, 3);
+  if (same.length < 3) return '';
+  const g = makeGolden(same);
+  g.bought = m.bought;
+  p.board = p.board.filter(x => !same.includes(x));
+  p.hand = p.hand.filter(x => !same.includes(x));
+  p.hand.push(g);
+  addFx(p, g, '✨');
+  p.pendingDiscover = (p.pendingDiscover || 0) + 1;   // reward: pick 1 of 3 from a higher tier
+  return `✨ Три еднакви! ${T[m.id].n} става ЗЛАТЕН!`;
+}
+// Изиграва миньон от ръката в армията (на място at, иначе най-вдясно) и задейства Бойния му вик.
+// Връща съобщението на вика ('' ако няма), или null, ако не може (армията е пълна).
+function playCard(p, m, at){
+  const hand = handOf(p), hi = hand.indexOf(m);
+  if (hi < 0 || p.board.length >= MAXB) return null;
+  hand.splice(hi, 1);
+  p.board.splice(at === undefined ? p.board.length : Math.max(0, Math.min(at, p.board.length)), 0, m);
+  // Играчът сам избира кого да подсили (ако има повече от един възможен приятел)
+  if (p.human && G && m.bc && m.bc.pick && pickTargets(p, m).length > 1){
     G.pick = {m, best: p.board.indexOf(pickOrder(p, m)[0])};
     return '';
   }
-  let msg = fireBattlecry(p, m);
-  // Three copies of the same minion merge into one golden minion
-  const same = p.board.filter(x => x.id === m.id && !x.golden).slice(0, 3);
-  if (same.length === 3){
-    const g = makeGolden(same);
-    const at = p.board.indexOf(same[0]);
-    p.board = p.board.filter(x => !same.includes(x));
-    p.board.splice(Math.min(at, p.board.length), 0, g);
-    addFx(p, g, '✨');
-    msg += (msg ? ' ' : '') + `✨ Три еднакви! ${T[m.id].n} става ЗЛАТЕН!`;
-    // Нямаме „ръка“, затова двойният Боен вик на златния миньон се задейства веднага при сливането
-    const gb = fireBattlecry(p, g);
-    if (gb) msg += ' ' + gb;
-    p.pendingDiscover = (p.pendingDiscover || 0) + 1;   // reward: pick 1 of 3 from a higher tier
-  }
-  return msg;
+  return fireBattlecry(p, m);
+}
+// Ботовете изиграват всичко от ръката (най-добрите първо), докато има място в армията
+function botPlayHand(p, say){
+  [...handOf(p)].sort((a, b) => score(b, p.board, p.hero) - score(a, p.board, p.hero)).forEach(m => {
+    const r = playCard(p, m);
+    if (r && say) say(`📯 Изигравам ${m.emo} ${m.name}: ${r}`);
+  });
 }
 // Triple reward: 3 different minions from one shop tier higher
 function discoverOptions(p){
@@ -636,8 +671,8 @@ function tribeBonus(m, board){
 // ---------- Замразяване ----------
 // Миньон, заради който си струва да замразиш магазина: допълва тройка или е по-силен от всичко в армията
 function freezeWorthy(p, shop){
-  const sc = m => score(m, p.board, p.hero);
-  const triple = shop.find(m => copiesOf(p.board, m.id) === 2);
+  const sc = m => score(m, p.board, p.hero, handOf(p));
+  const triple = shop.find(m => copiesOf(ownedOf(p), m.id) === 2);
   if (triple) return {m: triple, why: 'triple'};
   if (!p.board.length) return null;
   const top = Math.max(...p.board.map(x => score(x, [], p.hero) + tribeBonus(x, p.board)));
@@ -658,7 +693,7 @@ function ampValue(m, board){
   return Math.round(v * (m.golden ? 2 : 1));
 }
 // „Мозъкът“ на ИИ: оценка колко добър е даден миньон в момента
-function score(m, board, hero){
+function score(m, board, hero, hand){
   let s = m.atk + m.hp;
   if (m.taunt) s += 2;
   if (m.shield) s += m.atk;
@@ -676,7 +711,7 @@ function score(m, board, hero){
   if (m.bc && m.bc.shield) s += 5 * Math.min(m.bc.n || 1, board.filter(x => x.tribe === m.bc.tr && !x.shield).length) * (hero === 'herald' ? 2 : 1);
   if (m.reborn) s += T[m.id].a * (m.golden ? 2 : 1) + 1;   // comes back once with base attack and 1 health
   s += tribeBonus(m, board);
-  const c = copiesOf(board, m.id);
+  const c = copiesOf(hand ? [...board, ...hand] : board, m.id);   // hand: triples count the hand too
   if (c === 2) s += 8; else if (c === 1) s += 2;   // close to a golden triple
   return s;
 }
@@ -685,7 +720,7 @@ function aiTurn(p){
   const th = []; const say = s => th.push(s);
   const sk = p.sk || {};
   // Ловецът на тройки цени двойките още повече
-  const sc = m => { const c = copiesOf(p.board, m.id); return score(m, p.board, p.hero) + (sk.triples ? (c === 2 ? 10 : c === 1 ? 4 : 0) : 0); };
+  const sc = m => { const c = copiesOf(ownedOf(p), m.id); return score(m, p.board, p.hero, handOf(p)) + (sk.triples ? (c === 2 ? 10 : c === 1 ? 4 : 0) : 0); };
   const keep = x => score(x,[],p.hero) + tribeBonus(x, p.board);
   const weakestOf = () => [...p.board].sort((x,y) => keep(x) - keep(y))[0];
   if (p.luckNow) say(`🍀 Късметлия: загубих миналия рунд, затова получавам +${p.luckNow} злато.`);
@@ -723,9 +758,22 @@ function aiTurn(p){
     p.board.splice(p.board.indexOf(m), 1); p.gold += sellValue(m);
     say(`💰 Продавам ${m.name} за ${sellValue(m)} злато – спестяванията ми се изплатиха (общо ${p.gold}).`);
   });
+  // Ръка: изиграва каквото има място; при пълна армия сменя слаб миньон с по-добър от ръката
+  const playHand = () => {
+    botPlayHand(p, say);
+    let k = 0;
+    while (p.board.length >= MAXB && handOf(p).length && k++ < 10){
+      const h = [...p.hand].sort((x,y) => keep(y) - keep(x))[0], w = weakestOf();
+      if (keep(h) <= keep(w) + (sk.trim ? 0 : 2)) break;
+      p.board.splice(p.board.indexOf(w), 1); p.gold += sellValue(w);
+      say(`♻️ Продавам ${w.emo} ${w.name}, за да изиграя ${h.emo} ${h.name} от ръката.`);
+      botPlayHand(p, say);
+    }
+  };
+  playHand();   // останалото от миналия рунд
   let guard = 0, rolls = 0;
   const canRoll = () => (sk.roll || sk.triples) && rolls < 3 && p.gold >= BUY + refreshCost(p);
-  while (p.gold >= BUY && guard++ < 25){
+  while (p.gold >= BUY && handOf(p).length < MAXH && guard++ < 25){
     // Търговец: безплатно обновяване, ако магазинът е слаб
     if (refreshCost(p) === 0 && shopIsWeak(p, shop)){
       shop = useRefresh(p);
@@ -737,8 +785,8 @@ function aiTurn(p){
       break;
     }
     // Ловец на тройки: имам двойка, а третият го няма в магазина → търся
-    if (sk.triples && canRoll() && p.board.length < MAXB){
-      const pairs = [...new Set(p.board.filter(x => !x.golden && copiesOf(p.board, x.id) === 2 && T[x.id].t <= p.tier).map(x => x.id))];
+    if (sk.triples && canRoll()){
+      const mine = ownedOf(p), pairs = [...new Set(mine.filter(x => !x.golden && copiesOf(mine, x.id) === 2 && T[x.id].t <= p.tier).map(x => x.id))];
       if (pairs.length && !shop.some(m => pairs.includes(m.id)) && Math.max(...shop.map(sc)) < 14){
         rolls++; shop = useRefresh(p);
         say(`🔎 Имам два ${pairs.map(id => T[id].e + ' ' + T[id].n).join(' / ')} – обновявам, за да търся третия.`);
@@ -756,7 +804,8 @@ function aiTurn(p){
     const blunder = DIFF === 0 && shop.length > 1 && Math.random() < 0.5;
     if (blunder) shop.unshift(shop.splice(1 + rnd(shop.length - 1), 1)[0]);
     const best = shop[0], sb = sc(best);
-    if (p.board.length >= MAXB){
+    // Армията е пълна: третото копие за тройка отива в ръката (сливането освобождава място), иначе сменя слаб миньон
+    if (p.board.length >= MAXB && copiesOf(ownedOf(p), best.id) !== 2){
       const weakest = weakestOf(), margin = sk.trim ? 0 : 2;
       if (sb > keep(weakest) + margin){
         p.board.splice(p.board.indexOf(weakest),1); p.gold += sellValue(weakest);
@@ -772,14 +821,16 @@ function aiTurn(p){
     say(blunder ? `🙃 Харесва ми как изглежда ${best.emo} ${best.name}. Купувам (не е най-добрият избор…).`
                 : `🛒 Купувам ${best.emo} ${best.name}: най-висока оценка (${sb} точки).`);
     if (!blunder) tribeThought(best, p, say);
-    if (res.includes('✨')) say('✨ Събрах три еднакви – получавам ЗЛАТЕН миньон!' + (res.includes('ЗЛАТНИЯТ') ? ' Двойният му Боен вик подсилва армията ми!' : ''));
+    if (res.includes('✨')) say('✨ Събрах три еднакви – получавам ЗЛАТЕН миньон!');
     botDiscover(p, say);
+    playHand();
   }
   // Бутонът на героя с останалото злато
   if (powerReady(p)){
     const h = heroOf(p), res = usePower(p);
     say(`${h.e} ${h.n}: давам ${h.cost} злато за силата на героя. ${res} (${powerTotalText(p)} досега)`);
     botDiscover(p, say);
+    playHand();
   }
   // По-опитните ботове замразяват магазина, ако виждат нещо ценно, но нямат злато
   if (p.skill >= 2 && shop.length){
@@ -808,11 +859,11 @@ function tribeThought(m, p, say){
 function botDiscover(p, say){
   while (p.pendingDiscover > 0){
     p.pendingDiscover--;
-    const sc = m => score(m, p.board, p.hero);
+    const sc = m => score(m, p.board, p.hero, handOf(p));
     const opts = discoverOptions(p).sort((x,y) => sc(y) - sc(x));
     const ch = opts[0];
     say(`🎁 Награда за тройката: от ${opts.map(o=>o.emo+' '+o.name).join(', ')} избирам ${ch.emo} ${ch.name} (${sc(ch)} точки).`);
-    if (p.board.length < MAXB && buyInto(p, ch).includes('✨')) say('✨ И още една тройка!');
+    if (buyInto(p, ch).includes('✨')) say('✨ И още една тройка!');
   }
 }
 function botPickHero(p, likes){
@@ -950,7 +1001,7 @@ function newGame(){
   G = {round:0, phase:'shop', shop:[], frozen:false, fights:[], results:[], fast:false, players:[
     {name:'Ти', emo:'🧑', human:true},
     ...pickBots(),
-  ].map(p => ({...p, hp:START_HP, maxHp:START_HP, tier:1, upCost:UPCOST[1], gold:0, board:[], pendingDiscover:0, alive:true, thoughts:['💤 Чакам първия рунд…'], place:0, hero:null}))};
+  ].map(p => ({...p, hp:START_HP, maxHp:START_HP, tier:1, upCost:UPCOST[1], gold:0, board:[], hand:[], pendingDiscover:0, alive:true, thoughts:['💤 Чакам първия рунд…'], place:0, hero:null}))};
   G.players.forEach(p => { if (!p.human) botPickHero(p, p.likes); });
   G.heroOpts = shuffle(Object.keys(HEROES)).slice(0, 3);
   G.phase = 'hero';
@@ -1096,15 +1147,24 @@ function finishCombat(){
 // ---------- ИИ съветник за играча ----------
 // Uses the same scoring as the bots and returns one recommended action
 function getHint(){
-  const p = human(), sc = c => score(c, p.board, p.hero);
+  const p = human(), sc = c => score(c, p.board, p.hero, handOf(p));
   const canUp = p.tier < MAXT && p.upCost <= p.gold;
   const bestI = G.shop.length ? G.shop.reduce((bi,c,i) => sc(c) > sc(G.shop[bi]) ? i : bi, 0) : -1;
   const best = bestI >= 0 ? G.shop[bestI] : null;
+  // Ръка: първо изиграй най-добрия миньон от ръката (ако армията е пълна – смени най-слабия, ако си струва)
+  const hand = handOf(p), keep = x => score(x,[],p.hero) + tribeBonus(x, p.board);
+  if (hand.length){
+    const hi = hand.reduce((bi,c,i) => sc(c) > sc(hand[bi]) ? i : bi, 0), h = hand[hi];
+    if (p.board.length < MAXB)
+      return {text:`Изиграй ${h.emo} ${h.name} от ръката: кликни го или го плъзни в армията.${h.bc ? ' Бойният му вик ще се задейства.' : ''}`, play:hi};
+    const w = [...p.board].sort((x,y) => keep(x) - keep(y))[0];
+    if (keep(h) > keep(w) + 2)
+      return {text:`Армията е пълна. Продай ${w.emo} ${w.name} (най-слабият ти миньон), после изиграй ${h.emo} ${h.name} от ръката.`, sell:p.board.indexOf(w)};
+  }
   if (refreshCost(p) === 0 && p.gold >= BUY && p.board.length < MAXB && shopIsWeak(p, G.shop))
     return {text:'💰 Търговец: магазинът е слаб, а имаш безплатно обновяване. Обнови!', act:'refresh'};
-  if (best && p.gold >= BUY){
-    if (p.board.length >= MAXB){
-      const keep = x => score(x,[],p.hero) + tribeBonus(x, p.board);
+  if (best && p.gold >= BUY && hand.length < MAXH){
+    if (p.board.length >= MAXB && copiesOf(ownedOf(p), best.id) !== 2){
       const weakest = [...p.board].sort((x,y) => keep(x) - keep(y))[0];
       if (sc(best) > keep(weakest) + 2)
         return {text:`Армията е пълна. Продай ${weakest.emo} ${weakest.name} (най-слабият ти миньон), после купи ${best.emo} ${best.name}.`, sell:p.board.indexOf(weakest)};
@@ -1112,7 +1172,7 @@ function getHint(){
       if (canUp && (p.gold - p.upCost >= BUY || p.upCost <= 2))
         return {text:`Първо подобри магазина за ${p.upCost} злато. Ще ти остане и за миньон, а ще започнат да излизат по-силни карти.`, act:'upgrade'};
       const lead = leadsTribe(best), nb = tribeIn(p.board, lead), lt = TRIBES[lead], kt = TRIBES[best.tribe];
-      const why = copiesOf(p.board, best.id) === 2 ? 'ще събереш три еднакви и ще получиш ЗЛАТЕН миньон! ✨'
+      const why = copiesOf(ownedOf(p), best.id) === 2 ? 'ще събереш три еднакви и ще получиш ЗЛАТЕН миньон! ✨'
                 : lead && nb >= 2 ? `подсилва ${lt.def}, а ти имаш ${nb}! ${lt.e}`
                 : kt && tribeBonus(best, p.board) > 0 ? `${kt.one} е, а твоите водачи подсилват ${kt.def}! ${kt.e}`
                 : best.reborn ? 'има Възкръсване: ще се бие два пъти! 👻'
@@ -1153,7 +1213,7 @@ function act(a, i, j){
   if (a === 'discover' && G.discover){
     const m = G.discover[i]; G.discover = null; p.pendingDiscover--;
     const msg = buyInto(p, m);
-    toast(`🎁 ${m.emo} ${m.name} се присъедини към армията ти!` + (msg ? ' ' + msg : ''));
+    toast(`🎁 ${m.emo} ${m.name} отива в ръката ти!` + (msg ? ' ' + msg : ''));
     if (p.pendingDiscover > 0) G.discover = discoverOptions(p);
     render(); return;
   }
@@ -1171,15 +1231,23 @@ function act(a, i, j){
   G.hint = null;
   if (a === 'buy'){
     if (p.gold < BUY) return toast('Нямаш достатъчно злато! Миньоните струват 3.');
-    if (p.board.length >= MAXB) return toast('Армията ти е пълна (7). Първо продай миньон.');
+    if (handOf(p).length >= MAXH) return toast(`Ръката ти е пълна (${MAXH}). Първо изиграй миньон.`);
     const m = G.shop.splice(i,1)[0];
     p.gold -= BUY;
     const msg = buyInto(p, m);
-    // Дръпнат на определено място в армията: премести го там (ако не се е слял в златен)
-    const at = p.board.indexOf(m);
-    if (j !== undefined && at >= 0 && j < p.board.length - 1){ p.board.splice(at, 1); p.board.splice(j, 0, m); }
-    if (msg) toast((msg.includes('✨') ? '' : '📯 ') + msg);
+    // Дръпнат направо в армията (j = мястото): купи и изиграй веднага (новият или златният миньон е последен в ръката)
+    let bc = '';
+    if (j !== undefined && p.board.length < MAXB) bc = playCard(p, p.hand[p.hand.length - 1], j) || '';
+    const all = [msg, bc && '📯 ' + bc].filter(Boolean).join(' ');
+    if (all) toast(all);
     if (p.pendingDiscover > 0 && !G.discover) G.discover = discoverOptions(p);
+  }
+  if (a === 'play'){
+    const m = handOf(p)[i];
+    if (!m) return;
+    if (p.board.length >= MAXB) return toast('Армията ти е пълна (7). Продай миньон, за да изиграеш този.');
+    const msg = playCard(p, m, j);
+    if (msg) toast('📯 ' + msg);
   }
   if (a === 'sell'){ const [m] = p.board.splice(i,1); const v = sellValue(m); p.gold += v; toast(`Продаден за ${v} злато.`); }
   if (a === 'move' && i !== j){ const [m] = p.board.splice(i, 1); p.board.splice(Math.min(j, p.board.length), 0, m); }
@@ -1220,12 +1288,14 @@ function clearDropMarks(){
 }
 function dropInfo(x, y){
   const el = document.elementFromPoint(x, y);
-  const shop = el && el.closest('#shopRow'), board = el && el.closest('#boardRow');
+  const shop = el && el.closest('#shopRow'), board = el && el.closest('#boardRow'), hand = el && el.closest('#handRow');
   let zone = null, at;
   if (drag.from === 'shop' && board) zone = 'buy';
+  else if (drag.from === 'shop' && hand) zone = 'tohand';
+  else if (drag.from === 'hand' && board) zone = 'play';
   else if (drag.from === 'board' && shop) zone = 'sell';
   else if (drag.from === 'board' && board) zone = 'move';
-  if (zone === 'buy' || zone === 'move'){
+  if (zone === 'buy' || zone === 'move' || zone === 'play'){
     const slots = [...document.querySelectorAll('#boardRow .slot')].filter(s => !s.contains(drag.card));
     at = slots.filter(s => { const r = s.getBoundingClientRect(); return r.left + r.width / 2 < x; }).length;
     if (slots.length){ if (at < slots.length) slots[at].classList.add('insb'); else slots[at - 1].classList.add('insa'); }
@@ -1234,10 +1304,10 @@ function dropInfo(x, y){
 }
 document.addEventListener('pointerdown', e => {
   if (!G || G.phase !== 'shop' || G.discover || G.pick || e.button !== 0) return;
-  const card = e.target.closest('#shopRow .card, #boardRow .card');
+  const card = e.target.closest('#shopRow .card, #boardRow .card, #handRow .htile');
   if (!card) return;
-  const from = card.closest('#shopRow') ? 'shop' : 'board';
-  drag = {card, from, i: +(from === 'shop' ? card.dataset.i : card.dataset.bi), x0: e.clientX, y0: e.clientY, ghost: null};
+  const from = card.closest('#shopRow') ? 'shop' : card.closest('#handRow') ? 'hand' : 'board';
+  drag = {card, from, i: +(from === 'board' ? card.dataset.bi : card.dataset.i), x0: e.clientX, y0: e.clientY, ghost: null};
 });
 document.addEventListener('pointermove', e => {
   if (!drag) return;
@@ -1258,7 +1328,8 @@ document.addEventListener('pointermove', e => {
   const d = dropInfo(e.clientX, e.clientY);
   drag.zone = d.zone; drag.at = d.at;
   if (d.zone === 'sell') $('#shopRow').classList.add('drop-sell');
-  if (d.zone === 'buy') $('#boardRow').classList.add('drop-buy');
+  if (d.zone === 'buy' || d.zone === 'play') $('#boardRow').classList.add('drop-buy');
+  if (d.zone === 'tohand') $('#handRow').classList.add('drop-buy');
   if (d.zone === 'move') $('#boardRow').classList.add('drop-move');
 });
 function endDrag(e, drop){
@@ -1269,6 +1340,8 @@ function endDrag(e, drop){
   eatClick = true; setTimeout(() => eatClick = false, 0);
   if (!drop) return;
   if (d.zone === 'buy') act('buy', d.i, d.at);
+  else if (d.zone === 'tohand') act('buy', d.i);
+  else if (d.zone === 'play') act('play', d.i, d.at);
   else if (d.zone === 'sell') act('sell', d.i);
   else if (d.zone === 'move') act('move', d.i, d.at);
 }
@@ -1337,12 +1410,25 @@ function renderSide(){
       <div class="mini" title="Миньони в армията">${p.board.map(m=>m.emo).join('')}</div>
     </div>`).join('');
   // Bot thoughts (p.thoughts) are still written by aiTurn, but not shown: the user found them too much (Dec 31)
-  $('#side').innerHTML = `<h2>🤖 Противници</h2>${opps}`;
+  const hh = handHTML();
+  $('#side').classList.toggle('withhand', !!hh);
+  $('#side').innerHTML = `<h2>🤖 Противници</h2>${opps}${hh}`;
+}
+// Ръката на играча (само в магазина): кликни плочка, за да изиграеш миньона, или я плъзни на точното място в армията
+function handHTML(){
+  const p = human(), hand = handOf(p), hn = G.hint, fx = p.fx || {};
+  if (G.phase !== 'shop' || !hand.length) return '';
+  const plain = s => s.replace(/<[^>]+>/g, '');
+  return `<div class="hand" id="handRow"><h3><span>✋ Ръка</span><span>${hand.length}/${MAXH}</span></h3>
+    <div class="hnote">Кликни, за да изиграеш в армията</div>
+    <div class="hgrid">${hand.map((m,i) => `<div class="htile ${m.golden ? 'golden' : ''} ${hn && hn.play === i ? 'hinted' : ''} ${fx[m.uid] ? 'buffed' : ''}" data-act="play" data-i="${i}" title="${m.name}${describe(m) ? ': ' + plain(describe(m)) : ''}">
+      <div class="ht">${m.golden ? '✨' : ''}${'★'.repeat(m.tier)}</div><div class="he">${m.emo}</div><div class="hn">${m.name}</div>
+      <div class="hs a">${m.atk}</div><div class="hs h">${m.hp}</div></div>`).join('')}</div></div>`;
 }
 
 function discoverHTML(p){
   const opts = G.discover;
-  const best = opts.reduce((bi,c,i) => score(c,p.board,p.hero) > score(opts[bi],p.board,p.hero) ? i : bi, 0);
+  const best = opts.reduce((bi,c,i) => score(c,p.board,p.hero,handOf(p)) > score(opts[bi],p.board,p.hero,handOf(p)) ? i : bi, 0);
   return `<div class="modal"><div class="box center" style="max-width:640px">
     <h2>✨ Награда за тройката!</h2>
     <p>Избери <b>1 от 3</b> миньона от <b>ниво ${opts[0].tier}</b>. Получаваш го безплатно.</p>
@@ -1368,8 +1454,8 @@ function renderMain(){
   if (G.phase === 'shop'){
     const h = heroOf(p), rc = refreshCost(p), fx = p.fx || {}, pk = G.pick, okPick = pk ? pickTargets(p, pk.m) : []; p.fx = null;   // fx: one-time glow + pop on buffed minions
     m.innerHTML = `
-      <div class="label">🏪 Магазин: ниво ${p.tier}. Кликни или плъзни миньон в армията си, за да го купиш (3 злато)</div>
-      <div class="row ${G.frozen ? 'frozen' : ''}" id="shopRow">${G.shop.length ? G.shop.map((c,i)=>cardHTML(c,{price:BUY, copies:copiesOf(p.board,c.id), frozen:G.frozen,
+      <div class="label">🏪 Магазин: ниво ${p.tier}. Кликни миньон, за да го купиш в ръката (3 злато), или го плъзни направо в армията</div>
+      <div class="row ${G.frozen ? 'frozen' : ''}" id="shopRow">${G.shop.length ? G.shop.map((c,i)=>cardHTML(c,{price:BUY, copies:copiesOf(ownedOf(p),c.id), frozen:G.frozen,
           hinted: hn && hn.idx === i, attrs:`data-act="buy" data-i="${i}"`})).join('') : '<div class="empty">Всичко е разпродадено. Обнови за още.</div>'}</div>
       ${hn ? `<div class="hintbox">💡 <b>ИИ съветник:</b> ${hn.text}</div>` : ''}
       ${pk ? `<div class="pickbox">👇 <b>${pk.m.emo} ${pk.m.name}:</b> кликни миньон в армията си, който да получи ${pickWhat(pk.m)}.${DIFF === 0 ? ' Съветникът би избрал маркирания в зелено.' : ''}</div>` : ''}

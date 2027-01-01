@@ -14,7 +14,7 @@ function eq(a, b, msg){ if (JSON.stringify(a) !== JSON.stringify(b)) throw new E
 // Test-only minions live in T under keys starting with "__" (not in POOL, so the shop never sees them).
 inGame(`function tmake(def){ const id = '__' + (Object.keys(T).length); T[id] = {n:'Тест', e:'🧪', t:1, a:1, h:1, ...def, tok:true}; return make(id); }
   function tboard(defs){ return defs.map(d => typeof d === 'string' ? make(d) : tmake(d)); }
-  function fakeP(board, extra){ return {board, hero:null, human:false, gold:0, name:'Сврака', ...(extra || {})}; }`);
+  function fakeP(board, extra){ return {board, hand:[], hero:null, human:false, gold:0, name:'Сврака', ...(extra || {})}; }`);
 
 // ---------- smoke ----------
 check('make copies leader fields', () => eq(inGame("make('lion').cs"), {a:1, h:1}));
@@ -48,7 +48,7 @@ check('Shield leader: no dragon without Shield → no message, no glow', () => {
 const HALA = "{a:2,h:3,bc:{shield:true,tr:'dragon',a:0,h:0,n:1},tr:'dragon'}";
 check('Shield Battlecry: the strongest other dragon without Shield gets it, with a glow', () => {
   const r = inGame(`(() => { const p = fakeP(tboard([{a:1,h:5,tr:'dragon'}, {a:5,h:1,tr:'dragon'}, {a:9,h:1,tr:'beast'}]), {human:true});
-    const msg = buyInto(p, tmake(${HALA})); return {low: p.board[0].shield, high: p.board[1].shield, beast: p.board[2].shield, fx: (p.fx || {})[p.board[1].uid], msg}; })()`);
+    const t = tmake(${HALA}); buyInto(p, t); const msg = playCard(p, t); return {low: p.board[0].shield, high: p.board[1].shield, beast: p.board[2].shield, fx: (p.fx || {})[p.board[1].uid], msg}; })()`);
   eq([r.low, r.high, r.beast, r.fx], [false, true, false, '🛡️']);
   assert(/дава Щит на Тест!/.test(r.msg), 'message: ' + r.msg);
 });
@@ -247,37 +247,114 @@ check('Golden Хала message has no "ЗЛАТНИЯТ"', () => {
 });
 // ---------- chosen Battlecry targets (Jan 1) ----------
 // sets up a real game in the shop phase, with the given board and shop
-inGame(`function shopGame(board, shop){ DIFF = 0; newGame(); act('hero', 0); const p = human();
+inGame(`function shopGame(board, shop){ DIFF = 0; newGame(); G.heroOpts[0] = 'architect'; act('hero', 0); const p = human();
   p.board = board; G.shop = shop; p.gold = 10; G.discover = null; return p; }`);
 check('the player chooses who gets Щитоносец\'s Taunt: prompt first, then the click applies it', () => {
   const r = inGame(`(() => { const p = shopGame(tboard([{a:5,h:5}, {a:1,h:2}]), [make('shieldman')]);
-    act('buy', 0); const asked = !!G.pick, before = p.board.map(x => x.taunt);
+    act('buy', 0); act('play', 0); const asked = !!G.pick, before = p.board.map(x => x.taunt);
     act('pick', 1); return {asked, before, after: p.board.map(x => [x.taunt, x.hp]), left: !!G.pick}; })()`);
   eq(r.asked, true); eq(r.before, [false, false, false]);
   eq(r.after[1], [true, 4]); eq(r.after[0][0], false); eq(r.left, false);
 });
 check('while choosing, other shop actions wait', () => {
   const r = inGame(`(() => { const p = shopGame(tboard([{a:5,h:5}, {a:1,h:2}]), [make('shieldman'), make('boar')]);
-    act('buy', 0); act('buy', 0); return [p.board.length, !!G.pick]; })()`);
+    act('buy', 0); act('play', 0); act('buy', 0); return [p.board.length, !!G.pick]; })()`);
   eq(r, [3, true]);
 });
 check('Весел оръженосец and Архимаг also let the player choose', () => {
   const r = inGame(`(() => { const out = [];
-    let p = shopGame(tboard([{a:5,h:5}, {a:1,h:2}]), [make('squire')]); act('buy', 0); act('pick', 1); out.push([p.board[1].atk, p.board[1].hp, p.board[0].atk]);
-    p = shopGame(tboard([{a:5,h:5}, {a:1,h:2}]), [make('mage')]); act('buy', 0); act('pick', 1); out.push([p.board[1].taunt, p.board[1].shield, p.board[0].shield]);
+    let p = shopGame(tboard([{a:5,h:5}, {a:1,h:2}]), [make('squire')]); act('buy', 0); act('play', 0); act('pick', 1); out.push([p.board[1].atk, p.board[1].hp, p.board[0].atk]);
+    p = shopGame(tboard([{a:5,h:5}, {a:1,h:2}]), [make('mage')]); act('buy', 0); act('play', 0); act('pick', 1); out.push([p.board[1].taunt, p.board[1].shield, p.board[0].shield]);
     return out; })()`);
   eq(r, [[2, 3, 5], [true, true, false]]);
 });
-check('no prompt with only one possible target, or when the buy makes a golden triple', () => {
-  const r = inGame(`(() => { let p = shopGame(tboard([{a:1,h:2}]), [make('shieldman')]); act('buy', 0);
+check('no prompt with only one possible target; a golden triple waits in the hand', () => {
+  const r = inGame(`(() => { let p = shopGame(tboard([{a:1,h:2}]), [make('shieldman')]); act('buy', 0); act('play', 0);
     const one = [!!G.pick, p.board[0].taunt];
-    p = shopGame([make('shieldman'), make('shieldman'), tmake({a:1,h:2})], [make('shieldman')]); act('buy', 0);
-    return [one, !!G.pick]; })()`);
-  eq(r, [[false, true], false]);
+    p = shopGame([make('shieldman'), make('shieldman'), tmake({a:1,h:2})], [make('shieldman')]); act('buy', 0); G.discover = null; p.pendingDiscover = 0;
+    const merged = [!!G.pick, p.hand.length, p.hand[0].golden, p.board.length, p.board[0].taunt];
+    act('play', 0); return [one, merged, !!G.pick, p.board[0].taunt, p.board[0].hp]; })()`);
+  eq(r, [[false, true], [false, 1, true, 1, false], false, true, 6]);
+});
+// ---------- hand (Jan 1) ----------
+check('buying puts the minion in the hand; its Battlecry waits until it is played', () => {
+  const r = inGame(`(() => { const p = shopGame(tboard([{a:1,h:1}]), [make('owl')]); act('buy', 0);
+    const after = [p.hand.length, p.board.length, p.board[0].atk, p.gold];
+    act('play', 0); return [after, p.hand.length, p.board.length, p.board[0].atk, p.board[1].id]; })()`);
+  eq(r, [[1, 1, 1, 7], 0, 2, 2, 'owl']);
+});
+check('a click plays to the right end; a drop spot puts it there', () => {
+  const r = inGame(`(() => { const p = shopGame(tboard([{a:1,h:1}, {a:2,h:2}]), [make('boar'), make('crab')]);
+    act('buy', 0); act('play', 0); act('buy', 0); p.hand[0] && act('play', 0, 0); return p.board.map(x => x.id.startsWith('__') ? 'x' : x.id); })()`);
+  eq(r, ['crab', 'x', 'x', 'boar']);
+});
+check('dragging a shop card onto the army buys and plays it in one move', () => {
+  const r = inGame(`(() => { const p = shopGame(tboard([{a:1,h:1}, {a:1,h:1}]), [make('owl')]); act('buy', 0, 1);
+    return [p.hand.length, p.board.map(x => x.id === 'owl' ? 'owl' : 'x'), p.board.filter(x => x.id !== 'owl').reduce((s, x) => s + x.atk, 0)]; })()`);
+  eq(r, [0, ['x', 'owl', 'x'], 3]);
+});
+check('triples count hand + army: the golden minion keeps buffs and goes to the hand, reward too', () => {
+  const r = inGame(`(() => { const p = shopGame([make('boar'), make('boar'), tmake({a:1,h:1})], [make('boar')]); p.board[0].atk += 2;
+    act('buy', 0); const g = p.hand[0]; const st = [g.golden, g.atk, g.hp, p.board.length, !!G.discover];
+    act('discover', 0); return [st, p.hand.length, p.hand[1].tier]; })()`);
+  eq(r, [[true, 8, 6, 1, true], 2, 2]);
+});
+check('a pair in the hand plus one bought also makes a triple', () => {
+  const r = inGame(`(() => { const p = fakeP([]); buyInto(p, make('boar')); buyInto(p, make('boar')); const msg = buyInto(p, make('boar'));
+    return [p.hand.length, p.hand[0].golden, /ЗЛАТЕН/.test(msg), p.pendingDiscover]; })()`);
+  eq(r, [1, true, true, 1]);
+});
+check('the golden Battlecry fires when played (doubled), not at the merge', () => {
+  const r = inGame(`(() => { const p = fakeP(tboard([{a:1,h:1}, {a:1,h:1}])); const id = tmake({a:1,h:1,bc:{all:true,a:1,h:1}}).id;
+    buyInto(p, make(id)); buyInto(p, make(id)); buyInto(p, make(id)); const before = p.board.map(x => x.atk);
+    const g = p.hand[0]; const msg = playCard(p, g); return [before, p.board.filter(x => x !== g).map(x => [x.atk, x.hp]), /ЗЛАТНИЯТ/.test(msg)]; })()`);
+  eq(r, [[1, 1], [[3, 3], [3, 3]], true]);
+});
+check('a full army refuses a play; the card stays in the hand', () => {
+  const r = inGame(`(() => { const p = fakeP(tboard(Array(7).fill({a:1,h:1}))); const m = make('boar'); buyInto(p, m);
+    return [playCard(p, m), p.hand.length, p.board.length]; })()`);
+  eq(r, [null, 1, 7]);
+});
+check('the hand holds at most 10: an 11th buy is refused', () => {
+  const r = inGame(`(() => { const p = shopGame([], [make('boar')]); p.hand = tboard(Array(10).fill({a:1,h:1})); p.gold = 10;
+    act('buy', 0); return [p.hand.length, p.gold, G.shop.length]; })()`);
+  eq(r, [10, 10, 1]);
+});
+check('cards left in the hand stay for the next round', () => {
+  const r = inGame(`(() => { const p = shopGame([make('boar')], [make('crab')]); act('buy', 0); endTurn(); finishCombat();
+    if (G.phase === 'results') act('next'); return [G.phase, p.hand.map(x => x.id)]; })()`);
+  eq(r, ['shop', ['crab']]);
+});
+check('the hint says "Изиграй" for a card in the hand', () => {
+  const r = inGame(`(() => { const p = shopGame([make('boar')], [make('crab')]); p.hand = [make('owl')]; const h = getHint(); return [h.play, /^Изиграй 🦉 Сова бард/.test(h.text)]; })()`);
+  eq(r, [0, true]);
+});
+check('bots play their hand; with a full army a third copy still makes a golden minion that gets played', () => {
+  const r = inGame(`(() => { const p = fakeP([make('boar'), make('boar'), ...tboard(Array(5).fill({a:1,h:1}))]);
+    buyInto(p, make('boar')); botPlayHand(p); return [p.hand.length, p.board.length, p.board.some(x => x.golden && x.id === 'boar')]; })()`);
+  eq(r, [0, 6, true]);
+});
+check('bots end their turn with an empty hand when the army has room', () => {
+  const r = inGame(`(() => { let bad = 0; for (let i = 0; i < 20; i++){ playGame(1, 'hint');
+    G.players.filter(p => !p.human && p.alive).forEach(p => { if (p.hand.length && p.board.length < 7) bad++; }); } return bad; })()`);
+  eq(r, 0);
+});
+check('Колекционер and the "имаш N/3" counter count the hand', () => {
+  const r = inGame(`(() => { const p = fakeP([make('boar')], {hero:'collector', tier:2}); p.hand = [make('boar')];
+    let ok = 0; for (let i = 0; i < 30; i++) if (roll(2, p).some(m => m.id === 'boar')) ok++; return [ok, copiesOf(ownedOf(p), 'boar')]; })()`);
+  eq(r, [30, 2]);
+});
+check('Квачка: the chick goes to the hand', () => {
+  const r = inGame(`(() => { const p = fakeP([], {hero:'hen', gold:5, human:true}); usePower(p); return [p.hand.map(x => x.id), p.board.length]; })()`);
+  eq(r, [['hatch'], 0]);
+});
+check('naive and hint players finish games with the hand', () => {
+  const r = inGame(`(() => { for (let i = 0; i < 10; i++){ playGame(0, 'naive'); playGame(1, 'hint'); } return G.phase; })()`);
+  eq(r, 'over');
 });
 check('bots (and the auto pick) skip leaders and amplifiers, then take the most health', () => {
   const r = inGame(`(() => { const p = fakeP([make('ringer'), make('lion'), tmake({a:1,h:3}), tmake({a:1,h:4})]);
-    const g = make('shieldman'); buyInto(p, g); return p.board.map(x => x.taunt); })()`);
+    const g = make('shieldman'); buyInto(p, g); playCard(p, g); return p.board.map(x => x.taunt); })()`);
   eq(r, [false, false, false, true, false]);
 });
 check('golden Архимаг: the chosen friend plus the next best', () => {

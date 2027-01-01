@@ -14,11 +14,11 @@ For what's in the game and the current balance numbers, read **HANDOFF.md** firs
 |---|---|
 | Data | `T` (minion table; `tok:true` = summoned only, `tr` = type), `TRIBES` (type names + Bulgarian forms), `POOL`, `UPCOST`, `MAXT`, `SHOPSZ`, `BUY`, `MAXB`, `START_HP` |
 | Difficulty | `DIFF` (0 Лесно / 1 Нормално), `BOT_EDGE`, `EDGE_FROM`; bot mistakes via `blunder` in `aiTurn`; half damage in `finishCombat` |
-| Shared mechanics | `buyInto` (Battlecry + triple merge + sets `pendingDiscover`), `makeGolden`, `copiesOf`, `discoverOptions`, `freezeWorthy` (❄️ freeze rule), types: `tribeIn`, `leadsTribe`, `tribeBonus`, `turnStart`/`tribeTurn`, `tribeStart`, `tribeThought`; Възкръсване (`reborn`) in `cleanup` inside `simulate` |
+| Shared mechanics | hand: `buyInto` (to the hand + triple merge over hand + army + sets `pendingDiscover`), `playCard` (hand → army, fires the Battlecry / `G.pick`), `botPlayHand`, `handOf`, `ownedOf`, `MAXH`; `makeGolden`, `copiesOf`, `discoverOptions`, `freezeWorthy` (❄️ freeze rule), types: `tribeIn`, `leadsTribe`, `tribeBonus`, `turnStart`/`tribeTurn`, `tribeStart`, `tribeThought`; Възкръсване (`reborn`) in `cleanup` inside `simulate` |
 | AI | `BOTS` pool (skills `sk`: curve/roll/triples/trim/position; `CURVE`, `pickBots`, `BOT_POOL`), `score` (the bots' "brain"), `aiTurn` (pushes Bulgarian thoughts via `say`), `getHint` (the player's 💡 advisor, same scoring) |
 | Heroes | `HEROES`, `HERO_LIKES`, `applyHero`, `upPrice`, `refreshCost`/`useRefresh`, `powerReady`/`usePower`, `heroStart` (in `simulate`), `botPickHero` |
 | Flow | `newGame` (ends in `G.phase='hero'`) → `act('hero', i)` → `startRound` → player `act(...)` → `endTurn` (bots, pairing, `simulate`) → `play` (frames) → `finishCombat` → results/over |
-| Render | `render` = `renderSide` + `renderMain`; `cardHTML(m, opts)`; `discoverHTML`; `animateHit` |
+| Render | `render` = `renderSide` (opponents + `handHTML`, the hand lives in the left panel) + `renderMain`; `cardHTML(m, opts)`; `discoverHTML`; `animateHit` |
 | Combat | `simulate(A, B, nameA, nameB)` returns `{frames, win, left}`. Per attack: highlight frame → hits frame (animated) → cleanup frame |
 
 **Rule:** put new mechanics in shared functions (like `buyInto`) so the bots and the player both get them. Every buff must also show the gold glow + pop (`addFx` in the shop, a frame `fx` map in fights). Bot thoughts (`say` in `aiTurn`, stored on `p.thoughts`) are **no longer shown** (Dec 31: the user removed them to free space, since nobody read them). The code still writes them, so a thought line for a new mechanic is optional; don't add UI for them unless asked.
